@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/api/api_client.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/adaptive.dart';
 import '../providers/support_provider.dart';
@@ -17,6 +18,7 @@ class _SupportTicketScreenState extends ConsumerState<SupportTicketScreen> {
   final _descCtrl = TextEditingController();
   String _category = 'حجز';
   TicketPriority _priority = TicketPriority.medium;
+  bool _sending = false;
 
   static const _categories = [
     'حجز',
@@ -34,7 +36,7 @@ class _SupportTicketScreenState extends ConsumerState<SupportTicketScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (_subjectCtrl.text.trim().isEmpty || _descCtrl.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -46,23 +48,45 @@ class _SupportTicketScreenState extends ConsumerState<SupportTicketScreen> {
       return;
     }
 
-    ref.read(ticketsProvider.notifier).add(SupportTicket(
-          id: 't_${DateTime.now().millisecondsSinceEpoch}',
-          subject: _subjectCtrl.text.trim(),
-          description: _descCtrl.text.trim(),
-          category: _category,
-          priority: _priority,
-          createdAt: DateTime.now(),
-        ));
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('تم إرسال تذكرتك بنجاح ✅'),
-        backgroundColor: AppColors.success,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-    Navigator.pop(context);
+    // التذكرة تُرسل للخادم — لا "تم الإرسال" إلا بعد نجاح فعلي (X4).
+    setState(() => _sending = true);
+    try {
+      final res = await ApiClient.post('/support/tickets', {
+        'subject': _subjectCtrl.text.trim(),
+        'description': _descCtrl.text.trim(),
+        'category': _category,
+        'priority': _priority.name,
+      });
+      ref.read(ticketsProvider.notifier).add(SupportTicket(
+            id: res['id']?.toString() ??
+                't_${DateTime.now().millisecondsSinceEpoch}',
+            subject: _subjectCtrl.text.trim(),
+            description: _descCtrl.text.trim(),
+            category: _category,
+            priority: _priority,
+            createdAt: DateTime.now(),
+          ));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('تم إرسال تذكرتك بنجاح ✅ — سنعاود التواصل قريباً'),
+          backgroundColor: AppColors.success,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      Navigator.pop(context);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('تعذّر الإرسال: ${e.message}'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   @override
@@ -169,11 +193,17 @@ class _SupportTicketScreenState extends ConsumerState<SupportTicketScreen> {
               height: 54,
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: _submit,
-                icon: const Icon(Icons.send_rounded, size: 18),
-                label: const Text('إرسال التذكرة',
-                    style:
-                        TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                onPressed: _sending ? null : _submit,
+                icon: _sending
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white))
+                    : const Icon(Icons.send_rounded, size: 18),
+                label: Text(_sending ? 'جارٍ الإرسال...' : 'إرسال التذكرة',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w800, fontSize: 15)),
               ),
             ),
           ],

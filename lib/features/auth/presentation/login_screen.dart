@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../providers/auth_provider.dart';
 import 'auth_widgets.dart';
@@ -152,7 +153,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               : 'تسجيل الدخول'),
                         ),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 6),
+                      TextButton(
+                        // استعادة كلمة المرور عبر الدعم (X11) — لا خدمة
+                        // بريد آلية في هذا الإصدار، فالطلب صادق ومباشر.
+                        onPressed: () async {
+                          final uri = Uri(
+                            scheme: 'mailto',
+                            path: 'support@shaghalti.app',
+                            queryParameters: {
+                              'subject': 'استعادة كلمة المرور — شغّالتي',
+                              'body':
+                                  'السلام عليكم،\nنسيت كلمة المرور لحسابي:\nالبريد المسجّل: ${_emailCtrl.text}',
+                            },
+                          );
+                          try {
+                            await launchUrl(uri,
+                                mode: LaunchMode.externalApplication);
+                          } catch (_) {}
+                        },
+                        child: const Text('نسيت كلمة المرور؟',
+                            style: TextStyle(
+                                fontSize: 13, fontWeight: FontWeight.w700)),
+                      ),
+                      const SizedBox(height: 14),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [

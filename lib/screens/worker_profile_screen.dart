@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/api/api_client.dart';
 import '../widgets/app_image.dart';
 import '../core/nav/app_nav.dart';
 import '../core/theme/app_theme.dart';
@@ -36,6 +37,58 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
       content: Text('تُفتح المحادثة مع العاملة بعد إنشاء حجز.'),
       behavior: SnackBarBehavior.floating,
     ));
+  }
+
+  /// بلاغ عن تقييم — يُراجع إدارياً خلال 24 ساعة (Apple 1.2).
+  Future<void> _reportReview(ReviewModel r) async {
+    final reasonCtrl = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('الإبلاغ عن التقييم'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('ما سبب البلاغ؟', style: TextStyle(fontSize: 13)),
+            const SizedBox(height: 10),
+            TextField(
+              controller: reasonCtrl,
+              maxLines: 3,
+              maxLength: 500,
+              decoration: const InputDecoration(
+                  hintText: 'مثال: محتوى مخالف أو غير لائق'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('إلغاء')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('إرسال البلاغ')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await ApiClient.post('/reviews/${r.id}/report', {
+        'reason': reasonCtrl.text.trim(),
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('تم إرسال البلاغ ✅ — سيراجعه فريقنا خلال 24 ساعة'),
+        backgroundColor: AppColors.success,
+        behavior: SnackBarBehavior.floating,
+      ));
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('تعذّر إرسال البلاغ: ${e.message}'),
+        backgroundColor: AppColors.error,
+        behavior: SnackBarBehavior.floating,
+      ));
+    }
   }
 
   @override
@@ -185,7 +238,10 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
                                   color: isDark ? Colors.white54 : AppColors.textHint)),
                         ...workerReviews.map((r) => Padding(
                               padding: const EdgeInsets.only(bottom: 14),
-                              child: Row(
+                              child: GestureDetector(
+                                // ضغطة مطوّلة = بلاغ عن التقييم (Apple 1.2).
+                                onLongPress: () => _reportReview(r),
+                                child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   AppAvatar(
@@ -222,6 +278,7 @@ class _WorkerProfileScreenState extends ConsumerState<WorkerProfileScreen> {
                                     ),
                                   ),
                                 ],
+                              ),
                               ),
                             )),
                       ],

@@ -15,12 +15,6 @@ class AddressScreen extends ConsumerStatefulWidget {
 
 class _AddressScreenState extends ConsumerState<AddressScreen> {
   List<({String display, double lat, double lon})> _osmResults = [];
-  Timer? _debounce;
-
-  void _searchOsmDebounced(String q) {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 600), () => _searchOsm(q));
-  }
 
   Future<void> _searchOsm(String q) async {
     if (q.trim().length < 3) {
@@ -94,9 +88,14 @@ class _AddressScreenState extends ConsumerState<AddressScreen> {
               TextField(
                 controller: detailsCtrl,
                 maxLines: 2,
+                textInputAction: TextInputAction.search,
+                // سياسة OpenStreetMap تمنع البحث التلقائي أثناء الكتابة —
+                // البحث يتم عند ضغط زر البحث/Enter فقط (X14).
+                onSubmitted: (v) => _searchOsm(v),
                 decoration: const InputDecoration(
-                    labelText: 'التفاصيل الكاملة'),
-                onChanged: (v) => _searchOsmDebounced(v),
+                    labelText: 'التفاصيل الكاملة',
+                    helperText: 'اكتب العنوان واضغط زر البحث في لوحة المفاتيح',
+                    suffixIcon: Icon(Icons.travel_explore_rounded)),
               ),
               if (_osmResults.isNotEmpty)
                 Container(

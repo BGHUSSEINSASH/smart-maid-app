@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../core/api/api_client.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/adaptive.dart';
 import '../core/ui/time_format.dart';
@@ -59,6 +60,56 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       _error = error;
     });
     _jumpBottom();
+  }
+
+  /// حظر الطرف الآخر في الحجز — يُنفَّذ على الخادم ويمنع الحجوزات القادمة.
+  Future<void> _blockUser() async {
+    final myId = ref.read(authProvider).user?.id;
+    final messages = ref.read(chatProvider)[widget.bookingId] ?? const [];
+    final other = messages
+        .map((m) => m.senderId)
+        .firstWhere((id) => id.isNotEmpty && id != myId, orElse: () => '');
+    if (other.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('لا يوجد طرف آخر في هذه المحادثة بعد'),
+        behavior: SnackBarBehavior.floating,
+      ));
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('حظر المستخدم؟'),
+        content: const Text(
+            'لن تستقبلوا رسائل أو حجوزات من بعضكما. لا يمكن التراجع إلا من الدعم.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('إلغاء')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('حظر')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await ApiClient.post('/blocks', {'userId': other});
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('تم حظر المستخدم ✅'),
+        backgroundColor: AppColors.success,
+        behavior: SnackBarBehavior.floating,
+      ));
+      Navigator.pop(context);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('تعذّر الحظر: ${e.message}'),
+        backgroundColor: AppColors.error,
+        behavior: SnackBarBehavior.floating,
+      ));
+    }
   }
 
   Future<void> _send() async {
@@ -156,6 +207,12 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             tooltip: 'إبلاغ',
             onPressed: _report,
             icon: const Icon(Icons.flag_outlined),
+          ),
+          // حظر المستخدم: يخفي المحادثة ويمنع الحجز بين الطرفين (X2).
+          IconButton(
+            tooltip: 'حظر',
+            onPressed: _blockUser,
+            icon: const Icon(Icons.block_rounded),
           ),
         ],
       ),

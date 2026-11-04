@@ -31,8 +31,10 @@ android {
 
     defaultConfig {
         applicationId = "com.shaghalti.app"
-        minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        // قيم مثبّتة بوضوح لمتطلبات Play (G3): targetSdk 36 الحالي،
+        // minSdk 24 حسب افتراضات Flutter.
+        minSdk = 24
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }

@@ -6,9 +6,11 @@ import {
   loyaltyByUser,
   makeId,
   persist,
+  reviewReports,
   reviews,
   workerRating,
 } from '../store';
+import { filterText } from '../services/moderation';
 
 const router = Router();
 
@@ -64,7 +66,8 @@ router.post('/', requireAuth, (req: AuthedRequest, res) => {
     userId: req.user!.id,
     bookingId: booking.id,
     rating: parsed.data.rating,
-    comment: parsed.data.comment?.trim() ?? '',
+    // فلتر الكلمات يُطبَّق على نص التقييم قبل الحفظ (X2).
+    comment: filterText(parsed.data.comment?.trim() ?? ''),
     createdAt: new Date().toISOString(),
   };
   reviews.push(review);
@@ -81,6 +84,31 @@ router.post('/', requireAuth, (req: AuthedRequest, res) => {
 
   persist();
   res.status(201).json(review);
+});
+
+/** بلاغ عن تقييم — يُراجع إدارياً خلال 24 ساعة (Apple 1.2). */
+const reportSchema = z.object({ reason: z.string().min(3).max(500) });
+
+router.post('/:id/report', requireAuth, (req: AuthedRequest, res) => {
+  const review = reviews.find((r) => r.id === String(req.params.id));
+  if (!review) {
+    res.status(404).json({ message: 'Review not found' });
+    return;
+  }
+  const parsed = reportSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ message: 'Invalid payload' });
+    return;
+  }
+  reviewReports.push({
+    id: makeId('rr'),
+    reviewId: review.id,
+    reporterId: req.user!.id,
+    reason: parsed.data.reason.trim(),
+    createdAt: new Date().toISOString(),
+  });
+  persist();
+  res.status(201).json({ ok: true, message: 'Report received' });
 });
 
 export default router;

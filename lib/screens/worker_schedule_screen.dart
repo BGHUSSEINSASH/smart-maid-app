@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/api/api_client.dart';
 import '../core/theme/app_theme.dart';
 
 class WorkerScheduleScreen extends StatefulWidget {
@@ -159,14 +160,41 @@ class _WorkerScheduleScreenState extends State<WorkerScheduleScreen> {
                             minimumSize: const Size(0, 42),
                             tapTargetSize:
                                 MaterialTapTargetSize.shrinkWrap),
-                        onPressed: () {
+                        onPressed: () async {
+                          // طلب الإجازة يُحفظ على الخادم — لا رسالة نجاح
+                          // بلا حفظ فعلي (X5).
+                          final dates = <String>[];
+                          final today = DateTime.now();
+                          for (int d = 1; d <= 28; d++) {
+                            final day = today.add(Duration(days: d));
+                            if (_leaveDays.contains(day.weekday % 7)) {
+                              dates.add(
+                                  '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}');
+                            }
+                          }
+                          try {
+                            await ApiClient.patch('/workers/me/leave', {
+                              'dates': dates,
+                            });
+                          } on ApiException catch (e) {
+                            if (!ctx.mounted) return;
+                            Navigator.pop(ctx);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('تعذّر حفظ الطلب: ${e.message}'),
+                                backgroundColor: AppColors.error,
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                            return;
+                          }
                           setState(() {});
+                          if (!ctx.mounted) return;
                           Navigator.pop(ctx);
-                          ScaffoldMessenger.of(context)
-                              .showSnackBar(SnackBar(
-                            content: Text(_leaveDays.isEmpty
-                                ? 'تم إلغاء طلبات الإجازة'
-                                : 'تم إرسال طلب إجازة لـ${_leaveDays.length} أيام ⏳'),
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                            content: Text(dates.isEmpty
+                                ? 'تم إلغاء أيام الإجازة'
+                                : 'تم حفظ إجازة ${dates.length} أيام ✅'),
                             behavior: SnackBarBehavior.floating,
                           ));
                         },

@@ -19,7 +19,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     (
       emoji: '🧹',
       title: 'كل خدمات المنزل في مكان واحد',
-      subtitle: 'تنظيف، طبخ، رعاية أطفال ومسنين — خدمات معتمدة بأسعار واضحة.',
+      subtitle: 'تنظيف، طبخ، رعاية أطفال ومسنين — بأسعار واضحة.',
       gradient: AppColors.heroGradient,
     ),
     (

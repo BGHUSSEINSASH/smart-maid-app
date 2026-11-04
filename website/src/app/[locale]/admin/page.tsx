@@ -21,12 +21,11 @@ const RECENT_ACTIONS = [
 ];
 
 const FLAGS_DEMO = [
-  { key: "workerSection", label: "قسم العاملات", value: false },
-  { key: "aiChat", label: "المساعد AI", value: true },
-  { key: "voiceSearch", label: "البحث الصوتي", value: true },
-  { key: "annualBooking", label: "الحجز السنوي", value: true },
+  { key: "workerSection", label: "قسم العاملات", value: true },
+  { key: "aiChat", label: "المساعد AI", value: false },
+  { key: "annualBooking", label: "الحجز السنوي", value: false },
   { key: "maintenance", label: "وضع الصيانة", value: false },
-  { key: "subscriptions", label: "الاشتراكات Pro", value: true },
+  { key: "subscriptions", label: "الاشتراكات Pro", value: false },
 ];
 
 export default function AdminPage() {

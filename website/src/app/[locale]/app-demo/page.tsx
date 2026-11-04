@@ -402,12 +402,12 @@ export default function AppDemoPage() {
           gap:12, maxWidth:700, width:"100%",
         }}>
           {[
-            { icon:"🤖", title: ar?"بحث ذكي AI":"AI Smart Search"  },
-            { icon:"🎤", title: ar?"بحث صوتي":"Voice Search"       },
-            { icon:"📅", title: ar?"حجز سنوي":"Annual Booking"     },
-            { icon:"💎", title: ar?"اشتراك Pro":"Pro Subscription"  },
-            { icon:"🛡️", title: ar?"تحكم إداري":"Admin Control"    },
-            { icon:"💳", title: ar?"دفع بالمحفظة":"Wallet Payment"   },
+            { icon:"🧹", title: ar?"حجز مرن":"Flexible Booking"  },
+            { icon:"💬", title: ar?"محادثة داخل الحجز":"In-booking Chat" },
+            { icon:"⭐", title: ar?"تقييم بعد الخدمة":"Post-service Reviews" },
+            { icon:"🧾", title: ar?"فاتورة PDF":"PDF Invoice"      },
+            { icon:"🎁", title: ar?"نقاط وعروض":"Points & Offers"  },
+            { icon:"🛡️", title: ar?"حماية وإبلاغ":"Safety & Reports" },
           ].map(f => (
             <div key={f.icon} style={{
               padding:".85rem", borderRadius:14,

@@ -1,6 +1,6 @@
 type Section = { h: string; p: string[] };
 
-const updated = "2026-10-29";
+const updated = "2026-11-04";
 
 const privacy: { ar: Section[]; en: Section[] } = {
   ar: [
@@ -16,6 +16,7 @@ const privacy: { ar: Section[]; en: Section[] } = {
       p: [
         "بيانات الحساب: الاسم، البريد الإلكتروني، كلمة المرور (مُخزّنة مُشفّرة على الخادم)، رقم الهاتف إن أضفته، ونوع الحساب (عميل أو عاملة).",
         "بيانات الخدمة: العناوين التي تُدخلها، تفاصيل الحجز، المواعيد، الملاحظات، والرسائل التي تتبادلها مع الطرف الآخر داخل التطبيق.",
+        "بحث العنوان: عند كتابة عنوانك قد يُرسل نص البحث إلى خدمة خرائط OpenStreetMap (Nominatim) لاقتراح العنوان؛ لا نرسل هويتك معها، ولا نصل موقعك الجغرافي الدقيق.",
         "بيانات الدفع: لا نحتفظ ببيانات بطاقتك. عند تفعيل الدفع بالبطاقة تُعالَج البيانات لدى مزوّد الدفع المعتمد، ولا تصل إلينا. الدفع النقدي عند إتمام الخدمة لا يتطلب أي بيانات مالية.",
         "بيانات الاستخدام: سجلات الدخول والأخطاء اللازمة لتشغيل الخدمة وحمايتها.",
       ],
@@ -44,8 +45,14 @@ const privacy: { ar: Section[]; en: Section[] } = {
     {
       h: "حذف الحساب",
       p: [
-        "يمكنك حذف حسابك من داخل التطبيق: الإعدادات ← حذف الحساب. الحذف نهائي ويشمل البيانات المرتبطة بالحساب.",
+        "من داخل التطبيق: الملف الشخصي ← تعديل الملف الشخصي ← حذف الحساب. يُطلب تأكيد أخير ثم يُحذف حسابك وبياناتك نهائياً من الخادم.",
         "وإذا تعذّر عليك الدخول، أرسل طلب الحذف من البريد المسجّل إلى support@shaghalti.app وسيُنفَّذ خلال 30 يوماً.",
+      ],
+    },
+    {
+      h: "تصدير بياناتك",
+      p: [
+        "يمكنك طلب نسخة من بياناتك (الحساب، الحجوزات، الرسائل، التقييمات) من داخل التطبيق: تعديل الملف الشخصي ← تصدير بياناتي، أو بمراسلة support@shaghalti.app من بريدك المسجّل. تُسلَّم النسخة خلال 30 يوماً.",
       ],
     },
     {
@@ -86,6 +93,7 @@ const privacy: { ar: Section[]; en: Section[] } = {
       p: [
         "Account data: name, email, password (stored hashed on our server), optional phone number and account type (customer or worker).",
         "Service data: addresses you enter, booking details, appointments, notes, and the in-app messages you exchange with the other party.",
+        "Address lookup: when you type an address, the search text may be sent to OpenStreetMap (Nominatim) to suggest matches. Your identity is not sent with it, and we never access your precise GPS location.",
         "Payment data: we never store card numbers. When card payment is enabled, data is handled by our payment processor and never reaches us. Cash payment on completion requires no financial data.",
         "Usage data: login and error logs needed to operate and secure the service.",
       ],
@@ -114,8 +122,14 @@ const privacy: { ar: Section[]; en: Section[] } = {
     {
       h: "Account deletion",
       p: [
-        "You can delete your account in the app: Settings → Delete account. Deletion is permanent and erases the data linked to the account.",
+        "From inside the app: Profile → Edit profile → Delete account. You confirm once, and the account and its data are permanently erased from our server.",
         "If you cannot sign in, email your request from the registered address to support@shaghalti.app and it will be completed within 30 days.",
+      ],
+    },
+    {
+      h: "Exporting your data",
+      p: [
+        "You can request a copy of your data (account, bookings, messages, reviews) from inside the app: Edit profile → Export my data, or by emailing support@shaghalti.app from your registered address. Copies are delivered within 30 days.",
       ],
     },
     {

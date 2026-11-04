@@ -336,7 +336,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: const Icon(
-                            Icons.mic_none_rounded,
+                            Icons.search_rounded,
                             color: AppColors.primary,
                             size: 20,
                           ),

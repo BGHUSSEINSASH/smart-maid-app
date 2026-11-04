@@ -174,7 +174,8 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> {
               _keypad(),
               if (!widget.setupMode && widget.onForgot != null)
                 TextButton(
-                  onPressed: _attempts >= _maxAttempts ? null : _forgot,
+                  // يبقى مفعّلاً حتى بعد تجاوز الحد — وإلا حُبس المستخدم (X6).
+                  onPressed: _forgot,
                   child: Text(
                     _attempts >= _maxAttempts
                         ? 'سجّل الخروج لاستعادة الوصول'

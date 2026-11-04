@@ -114,7 +114,11 @@ router.post('/discounts', (req, res) => {
   }
   const discount: Discount = {
     id: `d_${Date.now()}`,
-    ...parsed.data,
+    code: parsed.data.code,
+    title: parsed.data.title,
+    discountPercent: parsed.data.discountPercent,
+    minTotal: parsed.data.minTotal,
+    maxUses: parsed.data.maxUses,
     usedCount: 0,
     isActive: true,
   };
@@ -199,8 +203,16 @@ router.post('/companies', (req, res) => {
   }
   const company: AdminCompany = {
     id: `co_${Date.now()}`,
-    ...parsed.data,
+    name: parsed.data.name,
+    commercialRegNo: parsed.data.commercialRegNo,
+    contactPerson: parsed.data.contactPerson,
+    contactPhone: parsed.data.contactPhone,
     email: parsed.data.email || '',
+    city: parsed.data.city,
+    commissionRate: parsed.data.commissionRate,
+    maxWorkers: parsed.data.maxWorkers,
+    plan: parsed.data.plan,
+    isPro: parsed.data.isPro,
     isActive: true,
   };
   adminCompanies.push(company);

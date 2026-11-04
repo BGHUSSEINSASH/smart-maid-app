@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth, type AuthedRequest } from '../middleware/auth';
 import { bookings, makeId, messages, persist, workers } from '../store';
+import { filterText, isBlocked, workerUserId } from '../services/moderation';
 
 const router = Router();
 
@@ -18,6 +19,16 @@ function canAccess(req: AuthedRequest, bookingId: string): boolean {
 router.get('/:bookingId', requireAuth, (req: AuthedRequest, res) => {
   if (!canAccess(req, String(req.params.bookingId))) {
     res.status(403).json({ message: 'Forbidden' });
+    return;
+  }
+  const booking = bookings.find((b) => b.id === String(req.params.bookingId))!;
+  // محادثة محجوبة: الطرفان لا يريان رسائل جديدة (X2).
+  const otherId =
+    booking.userId === req.user!.id
+      ? workerUserId(booking.workerId)
+      : booking.userId;
+  if (otherId && isBlocked(req.user!.id, otherId)) {
+    res.status(403).json({ message: 'blocked', blocked: true });
     return;
   }
   const list = messages
@@ -40,11 +51,21 @@ router.post('/:bookingId', requireAuth, (req: AuthedRequest, res) => {
     res.status(400).json({ message: 'Invalid payload' });
     return;
   }
+  const booking = bookings.find((b) => b.id === String(req.params.bookingId))!;
+  const otherId =
+    booking.userId === req.user!.id
+      ? workerUserId(booking.workerId)
+      : booking.userId;
+  if (otherId && isBlocked(req.user!.id, otherId)) {
+    res.status(403).json({ message: 'لا يمكن مراسلة هذا المستخدم (محظور)' });
+    return;
+  }
   const message = {
     id: makeId('m'),
     bookingId: String(req.params.bookingId),
     senderId: req.user!.id,
-    body: parsed.data.body.trim(),
+    // فلتر الكلمات يُطبَّق على الخادم قبل الحفظ (X2).
+    body: filterText(parsed.data.body.trim()),
     createdAt: new Date().toISOString(),
   };
   messages.push(message);

@@ -26,6 +26,8 @@ export interface Worker {
   hourlyRate: number;
   bio: string;
   available: boolean;
+  /** أيام إجازة معلنة (ISO dates) — تُحفظ على الخادم (X5). */
+  leaveDates?: string[];
 }
 
 export interface Booking {
@@ -103,6 +105,34 @@ export interface Address {
   isDefault: boolean;
 }
 
+/** تذكرة دعم — تُرسل للخادم ولا تبقى على الهاتف فقط (X4). */
+export interface SupportTicketRecord {
+  id: string;
+  userId: string;
+  subject: string;
+  description: string;
+  category: string;
+  priority: 'low' | 'medium' | 'high';
+  status: 'open' | 'inProgress' | 'resolved';
+  createdAt: string;
+}
+
+/** حظر بين مستخدمَين — يخفي المحادثة ويمنع حجوزات جديدة بينهما (X2). */
+export interface Block {
+  blockerId: string;
+  blockedId: string;
+  createdAt: string;
+}
+
+/** بلاغ عن تقييم — للمراجعة الإدارية (X2). */
+export interface ReviewReport {
+  id: string;
+  reviewId: string;
+  reporterId: string;
+  reason: string;
+  createdAt: string;
+}
+
 export interface AppNotification {
   id: string;
   userId?: string;
@@ -133,6 +163,9 @@ interface Snapshot {
   reviews: Review[];
   addresses: Address[];
   notifications: AppNotification[];
+  tickets: SupportTicketRecord[];
+  blocks: Block[];
+  reviewReports: ReviewReport[];
 }
 
 export let users: User[] = [];
@@ -145,6 +178,9 @@ export let loyaltyCoupons: LoyaltyCoupon[] = [];
 export let reviews: Review[] = [];
 export let addresses: Address[] = [];
 export let notifications: AppNotification[] = [];
+export let tickets: SupportTicketRecord[] = [];
+export let blocks: Block[] = [];
+export let reviewReports: ReviewReport[] = [];
 
 export const coupons: Coupon[] = [
   { code: 'SMART50', title: 'خصم النصف', discountPercent: 50, minTotal: 50 },
@@ -174,6 +210,9 @@ function emptySnapshot(): Snapshot {
     reviews: [],
     addresses: [],
     notifications: [],
+    tickets: [],
+    blocks: [],
+    reviewReports: [],
   };
 }
 
@@ -197,6 +236,9 @@ function applySnapshot(snapshot: Snapshot): void {
   addresses = snapshot.addresses ?? [];
   notifications = snapshot.notifications ?? [];
   loyaltyCoupons = snapshot.loyaltyCoupons ?? [];
+  tickets = snapshot.tickets ?? [];
+  blocks = snapshot.blocks ?? [];
+  reviewReports = snapshot.reviewReports ?? [];
   loyaltyByUser.clear();
   for (const [userId, record] of Object.entries(snapshot.loyalty ?? {})) {
     loyaltyByUser.set(userId, record);
@@ -216,6 +258,9 @@ export function persist(): void {
     reviews,
     addresses,
     notifications,
+    tickets,
+    blocks,
+    reviewReports,
   };
   try {
     fs.mkdirSync(path.dirname(dataFile), { recursive: true });

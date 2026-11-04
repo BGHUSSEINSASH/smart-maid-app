@@ -11,12 +11,12 @@ export default function Footer() {
     ? [
         { t: "المنتج", ls: [["المميزات","#features"],["كيف يعمل","#how"],["تحميل","#download"]] },
         { t: "الشركة", ls: [["اتصل بنا","mailto:support@shaghalti.app"]] },
-        { t: "قانوني", ls: [["الشروط والأحكام","terms"],["سياسة الخصوصية","privacy"]] },
+        { t: "قانوني", ls: [["الشروط والأحكام",`/${locale}/terms`],["سياسة الخصوصية",`/${locale}/privacy`]] },
       ]
     : [
         { t: "Product", ls: [["Features","#features"],["How it works","#how"],["Download","#download"]] },
         { t: "Company", ls: [["Contact","mailto:support@shaghalti.app"]] },
-        { t: "Legal", ls: [["Terms & Conditions","terms"],["Privacy Policy","privacy"]] },
+        { t: "Legal", ls: [["Terms & Conditions",`/${locale}/terms`],["Privacy Policy",`/${locale}/privacy`]] },
       ];
 
   return (
@@ -70,8 +70,8 @@ export default function Footer() {
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12, fontSize: ".8rem", color: "var(--text-3)" }}>
           <span>© {new Date().getFullYear()} شغّالتي — {ar ? "جميع الحقوق محفوظة" : "All rights reserved"}</span>
           <div style={{ display: "flex", gap: "1.25rem" }}>
-            <a href="terms" style={{ color: "var(--text-3)", textDecoration: "none" }}>{ar ? "الشروط" : "Terms"}</a>
-            <a href="privacy" style={{ color: "var(--text-3)", textDecoration: "none" }}>{ar ? "الخصوصية" : "Privacy"}</a>
+            <a href={`/${locale}/terms`} style={{ color: "var(--text-3)", textDecoration: "none" }}>{ar ? "الشروط" : "Terms"}</a>
+            <a href={`/${locale}/privacy`} style={{ color: "var(--text-3)", textDecoration: "none" }}>{ar ? "الخصوصية" : "Privacy"}</a>
             <a href="mailto:support@shaghalti.app" style={{ color: "var(--text-3)", textDecoration: "none" }}>{ar ? "الدعم" : "Support"}</a>
           </div>
         </div>

@@ -23,6 +23,7 @@ function publicWorker(worker: Worker) {
     hourlyRate: worker.hourlyRate,
     bio: worker.bio,
     available: worker.available,
+    leaveDates: worker.leaveDates ?? [],
     rating,
     reviewsCount: count,
   };
@@ -102,6 +103,43 @@ router.patch('/me', requireAuth, requireRole('worker'), (req: AuthedRequest, res
   persist();
   res.json(publicWorker(profile));
 });
+
+/** طلب إجازة — يُحفظ على الخادم ويظهر للإدارة (X5). */
+const leaveSchema = z.object({
+  dates: z.array(z.string().min(8).max(10)).max(30),
+});
+
+router.patch(
+  '/me/leave',
+  requireAuth,
+  requireRole('worker'),
+  (req: AuthedRequest, res) => {
+    const parsed = leaveSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ message: 'Invalid payload' });
+      return;
+    }
+    let profile = workers.find((w) => w.userId === req.user!.id);
+    if (!profile) {
+      profile = {
+        id: makeId('w'),
+        userId: req.user!.id,
+        name: req.user!.name,
+        city: '',
+        category: '',
+        experienceYears: 0,
+        hourlyRate: 0,
+        bio: '',
+        available: false,
+      };
+      workers.push(profile);
+    }
+    // التواريخ تُخزَّن فريدة ومرتبة.
+    profile.leaveDates = [...new Set(parsed.data.dates)].sort();
+    persist();
+    res.json({ ok: true, leaveDates: profile.leaveDates });
+  },
+);
 
 /** الملف العام — متاح للزائر. */
 router.get('/:id', (req, res) => {

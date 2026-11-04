@@ -22,6 +22,8 @@ import aiRoutes from './routes/ai';
 import disputesRoutes from './routes/disputes';
 import adminRoutes from './routes/admin';
 import platformRoutes from './routes/platform';
+import supportRoutes from './routes/support';
+import blocksRoutes from './routes/blocks';
 import { suspendedMiddleware } from './middleware/suspended';
 
 const allowedOrigins = (
@@ -119,6 +121,8 @@ export function createServer(): express.Express {
   app.use('/api/v1/disputes', disputesRoutes);
   app.use('/api/v1/admin', adminRoutes);
   app.use('/api/v1/platform', platformRoutes);
+  app.use('/api/v1/support', supportRoutes);
+  app.use('/api/v1/blocks', blocksRoutes);
 
   return app;
 }

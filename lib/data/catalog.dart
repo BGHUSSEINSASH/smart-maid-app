@@ -53,6 +53,7 @@ class Catalog {
     isAvailable: json['available'] == true,
     skills: const [],
     about: json['bio']?.toString() ?? '',
+    experienceYears: (json['experienceYears'] as num?)?.toInt(),
   );
 
   /// خدمات إضافية اختيارية بأسعار معلنة في التطبيق.

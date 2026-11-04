@@ -53,6 +53,7 @@ class WorkerModel {
   final String about;
   final String? companyId; // null = independent worker
   final bool verified;
+  final int? experienceYears;
 
   const WorkerModel({
     required this.id,
@@ -69,10 +70,14 @@ class WorkerModel {
     required this.about,
     this.companyId,
     this.verified = false,
+    this.experienceYears,
   });
 
   String get image => imageUrl;
-  int get experienceYears => (jobsCompleted / 28).ceil();
+
+  /// سنوات الخبرة تأتي من الخادم حين يعرفها صاحبة الحساب؛
+  /// وإلا تبقى مخفية بدل اختراع رقم (X13).
+  int? get realExperienceYears => experienceYears;
 }
 
 class CompanyModel {

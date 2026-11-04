@@ -12,6 +12,7 @@ import {
   type Booking,
 } from '../store';
 import { computePrice } from '../services/pricing';
+import { isBlocked } from '../services/moderation';
 
 const router = Router();
 
@@ -42,6 +43,11 @@ router.post('/', requireAuth, requireRole('customer'), (req: AuthedRequest, res)
   }
   if (worker.userId === req.user!.id) {
     res.status(400).json({ message: 'You cannot book yourself' });
+    return;
+  }
+  // حظر متبادل: لا حجز جديد بين طرفين متحاربين (X2).
+  if (worker.userId && isBlocked(req.user!.id, worker.userId)) {
+    res.status(403).json({ message: 'لا يمكنك الحجز من هذه العاملة' });
     return;
   }
 

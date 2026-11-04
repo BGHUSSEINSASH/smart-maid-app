@@ -111,6 +111,15 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
             w2: '${_w2!.jobsCompleted} مهمة',
             w1Better: _w1!.jobsCompleted > _w2!.jobsCompleted,
           ),
+          if (_w1!.realExperienceYears != null ||
+              _w2!.realExperienceYears != null)
+            _CompareRow(
+              label: 'سنوات الخبرة',
+              w1: '${_w1!.realExperienceYears ?? 0} سنوات',
+              w2: '${_w2!.realExperienceYears ?? 0} سنوات',
+              w1Better: (_w1!.realExperienceYears ?? 0) >
+                  (_w2!.realExperienceYears ?? 0),
+            ),
           _CompareRow(
             label: 'الموقع',
             w1: _w1!.location,

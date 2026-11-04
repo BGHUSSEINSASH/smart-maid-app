@@ -4,7 +4,21 @@ import '../core/session/session_store.dart';
 import '../core/storage/local_store.dart';
 import '../data/models.dart';
 import '../features/auth/data/auth_service.dart';
+import 'achievements_provider.dart';
+import 'address_provider.dart';
 import 'audit_log_provider.dart';
+import 'booking_provider.dart';
+import 'chat_provider.dart';
+import 'favorites_provider.dart';
+import 'loyalty_provider.dart';
+import 'notifications_provider.dart';
+import 'offers_provider.dart';
+import 'recommendations_provider.dart';
+import 'reminders_provider.dart';
+import 'review_provider.dart';
+import 'support_provider.dart';
+import 'trust_provider.dart';
+import 'wallet_provider.dart';
 
 class AuthState {
   final AppUser? user;
@@ -53,6 +67,34 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  /// تصفير كل الحالات المرتبطة بالمستخدم عند الخروج أو الدخول (X7):
+  /// بلا هذا تبقى مفضلات وعناوين ونقاط ومحفظة المستخدم السابق في الذاكرة
+  /// حتى إعادة تشغيل التطبيق.
+  void _resetUserState() {
+    final providers = <ProviderOrFamily>[
+      favoritesProvider,
+      addressProvider,
+      selectedAddressIdProvider,
+      selectedAddressProvider,
+      loyaltyProvider,
+      walletProvider,
+      chatProvider,
+      notificationsProvider,
+      myBookingsProvider,
+      achievementsProvider,
+      reviewsProvider,
+      settlementsProvider,
+      ticketsProvider,
+      recommendationsProvider,
+      remindersProvider,
+      couponProvider,
+      usedCouponFlagProvider,
+    ];
+    for (final p in providers) {
+      _ref.invalidate(p);
+    }
+  }
+
   Future<bool> login(String email, String password) async {
     state = state.copyWith(isLoading: true, error: null);
     final res = await _service.signInWithEmail(email, password);
@@ -81,6 +123,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
     if (res.ok) {
       ApiClient.setToken(res.token);
       await SessionStore.saveUser(res.user!, token: res.token);
+      // جلسة جديدة: كل حالات المستخدم السابق تُصفَّر قبل العرض (X7).
+      _resetUserState();
       state = AuthState(user: res.user);
       _audit(AuditAction.sessionLogin,
           'دخول ${res.user!.name} (${res.user!.role.arabicLabel})',
@@ -132,6 +176,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
     // لا يرى المستخدم التالي بيانات المستخدم السابق.
     await LocalStore.clearAll();
     state = const AuthState();
+    // المفضلات والعناوين والنقاط والمحفظة تبقى في الذاكرة بعد الخروج
+    // ما لم تُبطل — تُصفَّر هنا أيضاً لا عند إعادة التشغيل فقط (X7).
+    _resetUserState();
   }
 }
 

@@ -58,21 +58,14 @@ class SettingsScreen extends ConsumerWidget {
                 leading: const Icon(Icons.language_rounded,
                     color: AppColors.primary),
                 title: Text(AppLocalizations.of(context)!.language,
-                    style:
-                        TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
-                trailing: SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment(value: 'ar', label: Text('عربي')),
-                    ButtonSegment(value: 'en', label: Text('English')),
-                  ],
-                  selected: {settings.language},
-                  onSelectionChanged: (s) =>
-                      ref.read(settingsProvider.notifier).setLanguage(s.first),
-                  style: ButtonStyle(
-                      visualDensity: VisualDensity.compact,
-                      textStyle: WidgetStateProperty.all(const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w700))),
-                ),
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
+                // الإصدار الأول عربي بالكامل؛ خيار الإنجليزية يُضاف بعد
+                // إكمال الترجمة (X9) — لا نعرض مفتاحاً لا يعمل.
+                trailing: const Text('العربية',
+                    style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.muted)),
               ),
             ]),
             const SizedBox(height: 14),

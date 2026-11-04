@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../core/api/api_client.dart';
 import '../core/nav/app_nav.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/adaptive.dart';
 import '../data/catalog.dart';
 import '../data/models.dart';
-import '../data/repository.dart';
 import '../providers/booking_provider.dart';
 import '../providers/currency_provider.dart';
 import '../widgets/app_image.dart';
@@ -83,8 +83,31 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap),
               onPressed: reason == null
                   ? null
-                  : () {
-                      ref.read(myBookingsProvider.notifier).cancelBooking(b.id);
+                  : () async {
+                      // الإلغاء يُسجَّل على الخادم ليصل للعاملة ويُطبَّق
+                      // شرط الـ 24 ساعة هناك (X1).
+                      try {
+                        await ApiClient.patch(
+                            '/bookings/${b.id}/cancel', {});
+                      } on ApiException catch (e) {
+                        if (!ctx.mounted) return;
+                        Navigator.pop(ctx);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              e.statusCode == 409
+                                  ? 'الإلغاء المجاني متاح حتى 24 ساعة قبل الموعد. الإلغاء الأقرب يحتاج مراجعة الدعم.'
+                                  : e.message,
+                            ),
+                            backgroundColor: AppColors.error,
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                        return;
+                      }
+                      ref
+                          .read(myBookingsProvider.notifier)
+                          .cancelBooking(b.id);
                       final list = ref.read(myBookingsProvider);
                       final updated = list
                           .where((x) => x.id == b.id)
@@ -93,8 +116,11 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                       ref
                           .read(myBookingsProvider.notifier)
                           .updateBooking(updated);
-                      Navigator.pop(ctx);
+                      if (ctx.mounted) Navigator.pop(ctx);
+                      if (!mounted) return;
                       setState(() => _live = updated);
+                      // إعادة جلب الحجوزات من الخادم بعد الإلغاء.
+                      await refreshBookings(ref);
                     },
               child: const Text('تأكيد الإلغاء'),
             ),
@@ -242,35 +268,6 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
                       letterSpacing: 4),
                 ),
               ]),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.error,
-                  minimumSize: const Size(0, 48),
-                ),
-                onPressed: () async {
-                  final res = await TrustRepository.sendSos(
-                    location: b.workerName.isNotEmpty
-                        ? 'أثناء مهمة مع ${b.workerName}'
-                        : 'أثناء مهمة',
-                    message: 'طوارئ أثناء حجز ${b.id}',
-                  );
-                  if (!mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('🚨 ${res.message}'),
-                      backgroundColor: AppColors.error,
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.emergency_rounded, size: 20),
-                label: const Text('🚨 طوارئ — SOS',
-                    style: TextStyle(fontWeight: FontWeight.w800)),
-              ),
             ),
             const SizedBox(height: 16),
           ],

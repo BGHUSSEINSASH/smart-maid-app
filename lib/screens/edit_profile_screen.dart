@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../core/api/api_client.dart';
 import '../core/storage/local_store.dart';
 import '../core/theme/app_theme.dart';
@@ -154,14 +155,32 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                            'تصدير البيانات غير متاح حالياً — سيُفعَّل مع ربط الخادم الكامل.'),
-                        behavior: SnackBarBehavior.floating,
-                      ),
+                  onPressed: () async {
+                    // تصدير البيانات يتم بطلب عبر البريد — الرد خلال 14 يوماً.
+                    final uri = Uri(
+                      scheme: 'mailto',
+                      path: 'support@shaghalti.app',
+                      queryParameters: {
+                        'subject': 'طلب تصدير بياناتي — ${_user.email}',
+                        'body':
+                            'السلام عليكم،\nأطلب نسخة من بياناتي المحفوظة في تطبيق شغّالتي.\nالبريد المسجّل: ${_user.email}\nالاسم: ${_user.name}',
+                      },
                     );
+                    try {
+                      final ok = await launchUrl(uri,
+                          mode: LaunchMode.externalApplication);
+                      if (!mounted) return;
+                      if (!ok) throw Exception();
+                    } catch (_) {
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                              'افتح تطبيق البريد وأرسل الطلب إلى support@shaghalti.app'),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    }
                   },
                   icon: const Icon(Icons.download_rounded, size: 18),
                   label: const Text('تصدير بياناتي',
