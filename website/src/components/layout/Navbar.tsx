@@ -1,10 +1,13 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useLocale } from "next-intl";
+import { usePathname } from "next/navigation";
 import { useTheme } from "../../lib/theme";
+import Icon from "../ui/Icon";
 
 export default function Navbar() {
   const locale = useLocale();
+  const pathname = usePathname();
   const { theme, toggle } = useTheme();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -17,8 +20,8 @@ export default function Navbar() {
   }, []);
 
   const links = ar
-    ? [["الرئيسية","#hero"],["المميزات","#features"],["للشركات","#control"],["للعاملات",`/${locale}/workers`],["الأسعار","#pricing"],["تحميل","#download"]]
-    : [["Home","#hero"],["Features","#features"],["Business","#control"],["For Maids",`/${locale}/workers`],["Pricing","#pricing"],["Download","#download"]];
+    ? [["الرئيسية", `/${locale}`], ["المميزات", `/${locale}/features`], ["للشركات", `/${locale}/for-business`], ["للعاملات", `/${locale}/workers`], ["الأسعار", `/${locale}/pricing`], ["تحميل", `/${locale}/download`]]
+    : [["Home", `/${locale}`], ["Features", `/${locale}/features`], ["Business", `/${locale}/for-business`], ["For Workers", `/${locale}/workers`], ["Pricing", `/${locale}/pricing`], ["Download", `/${locale}/download`]];
 
   const navBg = scrolled ? "rgba(255,255,255,.94)" : "transparent";
   const navBorder = scrolled ? "1px solid var(--border)" : "1px solid transparent";
@@ -28,10 +31,10 @@ export default function Navbar() {
       <nav className="mx" style={{ height:68, display:"flex", alignItems:"center", gap:24 }}>
         {/* Logo */}
         <a href={`/${locale}#hero`} style={{ textDecoration:"none", color:"inherit", display:"flex", alignItems:"center", gap:10, fontWeight:900 }}>
-          <img src="/logo.png" width={38} height={38} alt="شغّالتي"
-            style={{ borderRadius:10, boxShadow:"0 2px 10px rgba(3,5,90,.2)" }} />
+          <img src="/logo.png" width={38} height={38} alt="Servi"
+            style={{ borderRadius:10, boxShadow:"0 2px 10px rgba(11,9,24,.2)" }} />
           <span style={{ fontSize:"1.1rem", color:scrolled?"var(--gray-900)":"#fff", fontWeight:900 }}>
-            {ar ? "شغّالتي" : "Shaghalti"}
+            {ar ? "Servi" : "Servi"}
           </span>
         </a>
 
@@ -55,27 +58,30 @@ export default function Navbar() {
           <a href={`/${locale}/app-demo`} className="hide-mobile" style={{ display:"inline-flex", alignItems:"center", gap:6, padding:".55rem 1.1rem", borderRadius:10, fontSize:".82rem", fontWeight:800, background:scrolled?"rgba(79,70,229,.1)":"rgba(255,255,255,.12)", color:scrolled?"var(--indigo)":"rgba(255,255,255,.9)", textDecoration:"none", border:scrolled?"1px solid rgba(79,70,229,.25)":"1px solid rgba(255,255,255,.2)", transition:"all .2s" }}
             onMouseEnter={e=>{(e.currentTarget as HTMLAnchorElement).style.background=scrolled?"rgba(79,70,229,.18)":"rgba(255,255,255,.2)";}}
             onMouseLeave={e=>{(e.currentTarget as HTMLAnchorElement).style.background=scrolled?"rgba(79,70,229,.1)":"rgba(255,255,255,.12)";}}>
-            ▶ {ar?"جرّب":"Try Live"}
+            {ar ? "معاينة" : "Preview"}
           </a>
 
           {/* Theme */}
           <button onClick={toggle} style={{ width:36, height:36, borderRadius:10, border:scrolled?"1px solid var(--border)":"1px solid rgba(255,255,255,.2)", background:scrolled?"var(--gray-50)":"rgba(255,255,255,.1)", cursor:"pointer", fontSize:16, display:"flex", alignItems:"center", justifyContent:"center", color:scrolled?"var(--gray-700)":"#fff", transition:"all .2s" }}>
-            {theme==="dark"?"☀️":"🌙"}
+            <Icon name={theme === "dark" ? "sun" : "moon"} size={17} />
           </button>
 
           {/* Lang */}
-          <a href={`/${ar?"en":"ar"}${typeof window!=="undefined"?window.location.hash:""}`} style={{ width:36, height:36, borderRadius:10, border:scrolled?"1px solid var(--border)":"1px solid rgba(255,255,255,.2)", background:scrolled?"var(--gray-50)":"rgba(255,255,255,.1)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:".78rem", fontWeight:800, color:scrolled?"var(--gray-700)":"#fff", textDecoration:"none", transition:"all .2s" }}>
+          <a href={`/${ar ? "en" : "ar"}${pathname.replace(/^\/(ar|en)/, "")}`} style={{ width:36, height:36, borderRadius:10, border:scrolled?"1px solid var(--border)":"1px solid rgba(255,255,255,.2)", background:scrolled?"var(--gray-50)":"rgba(255,255,255,.1)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:".78rem", fontWeight:800, color:scrolled?"var(--gray-700)":"#fff", textDecoration:"none", transition:"all .2s" }}>
             {ar?"EN":"ع"}
           </a>
 
           {/* CTA */}
-          <a href="#download" className="btn btn-primary hide-mobile" style={{ padding:".62rem 1.4rem", fontSize:".85rem" }}>
-            {ar?"⬇ تحميل":"⬇ Download"}
+          <a href={`/${locale}/download`} className="btn btn-primary hide-mobile" style={{ padding:".62rem 1.4rem", fontSize:".85rem" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <Icon name="download" size={16} />
+              {ar ? "تحميل" : "Download"}
+            </span>
           </a>
 
           {/* Burger */}
           <button className="show-mobile" onClick={()=>setOpen(!open)} style={{ width:36, height:36, borderRadius:10, border:`1px solid ${scrolled?"var(--border)":"rgba(255,255,255,.2)"}`, background:scrolled?"var(--gray-50)":"rgba(255,255,255,.1)", cursor:"pointer", fontSize:18, color:scrolled?"var(--gray-700)":"#fff", alignItems:"center", justifyContent:"center" }}>
-            {open?"✕":"☰"}
+            <Icon name={open ? "close" : "menu"} size={18} />
           </button>
         </div>
       </nav>
@@ -91,9 +97,9 @@ export default function Navbar() {
             </a>
           ))}
           <a href={`/${locale}/app-demo`} onClick={()=>setOpen(false)} style={{ padding:".75rem 1rem", borderRadius:10, fontWeight:700, fontSize:".95rem", color:"var(--indigo)", background:"var(--indigo-l)", textDecoration:"none", textAlign:"center" }}>
-            ▶ {ar?"جرّب التطبيق":"Try App Online"}
+            {ar ? "معاينة الواجهة" : "Preview the UI"}
           </a>
-          <a href="#download" className="btn btn-primary" style={{ marginTop:8, justifyContent:"center" }}>
+          <a href={`/${locale}/download`} className="btn btn-primary" style={{ marginTop:8, justifyContent:"center" }}>
             {ar?"تحميل التطبيق":"Download App"}
           </a>
         </div>

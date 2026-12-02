@@ -1,7 +1,10 @@
 import '../../data/catalog.dart';
+import '../../data/models.dart';
 
-List<dynamic> get workersPool =>
-    [...Catalog.workers, ...Catalog.companyWorkers];
+List<dynamic> get workersPool => [
+  ...Catalog.workers,
+  ...Catalog.companyWorkers,
+];
 
 class AssistantMatch {
   final String workerId;
@@ -24,9 +27,15 @@ const _kCategoryKeywords = <String, List<String>>{
   'تنظيف مكاتب': ['مكتب', 'شركة', 'تجاري', 'إداري'],
 };
 
-List<AssistantMatch> matchWorkers(String query) {
+/// `formatPrice` من عملة العرض؛ المحرك نفسه لا يعرف العملة.
+List<AssistantMatch> matchWorkers(
+  String query, {
+  required String Function(double usd) formatPrice,
+}) {
   final q = query.trim();
   if (q.isEmpty) return const [];
+  String reasonFor(WorkerModel w) =>
+      '${w.category} • ${w.rating.toStringAsFixed(1)}/5 • ${formatPrice(w.hourlyRate)}/ساعة';
 
   final wantedCategories = <String>[];
   _kCategoryKeywords.forEach((cat, keys) {
@@ -37,12 +46,9 @@ List<AssistantMatch> matchWorkers(String query) {
   for (final cat in wantedCategories) {
     for (final w in workersPool) {
       if (w.category == cat || w.skills.any((s) => s.contains(cat))) {
-        matches.add(AssistantMatch(
-          workerId: w.id,
-          name: w.name,
-          reason:
-              '${w.category} • ${w.rating.toStringAsFixed(1)}⭐ • \$${w.hourlyRate}/ساعة',
-        ));
+        matches.add(
+          AssistantMatch(workerId: w.id, name: w.name, reason: reasonFor(w)),
+        );
       }
     }
   }
@@ -52,12 +58,9 @@ List<AssistantMatch> matchWorkers(String query) {
       if (w.name.contains(q) ||
           w.category.contains(q) ||
           w.skills.any((s) => q.contains(s))) {
-        matches.add(AssistantMatch(
-          workerId: w.id,
-          name: w.name,
-          reason:
-              '${w.category} • ${w.rating.toStringAsFixed(1)}⭐ • \$${w.hourlyRate}/ساعة',
-        ));
+        matches.add(
+          AssistantMatch(workerId: w.id, name: w.name, reason: reasonFor(w)),
+        );
       }
     }
   }

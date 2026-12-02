@@ -1,5 +1,6 @@
 "use client";
 import { useLocale } from "next-intl";
+import Icon, { type IconName } from "../ui/Icon";
 
 function PhoneMockup({ delay = 0 }: { delay?: number }) {
   return (
@@ -15,32 +16,34 @@ function PhoneMockup({ delay = 0 }: { delay?: number }) {
         </div>
         {/* Header */}
         <div style={{ padding: "4px 14px 12px", display: "flex", alignItems: "center", gap: 8 }}>
-          <div style={{ width: 30, height: 30, borderRadius: 10, background: "linear-gradient(135deg,#4F46E5,#06B6D4)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13 }}>🏠</div>
+          <div style={{ width: 30, height: 30, borderRadius: 10, background: "linear-gradient(135deg,#4F46E5,#06B6D4)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff" }}><Icon name="home" size={15} /></div>
           <div>
-            <div style={{ fontSize: 8, color: "rgba(255,255,255,.4)" }}>مرحباً 👋</div>
+            <div style={{ fontSize: 8, color: "rgba(255,255,255,.4)", display: "flex", alignItems: "center", gap: 3 }}>
+              <Icon name="hand" size={9} /> مرحباً
+            </div>
             <div style={{ fontSize: 11, fontWeight: 800, color: "#fff" }}>أحمد محمد</div>
           </div>
           <div style={{ marginInlineStart: "auto", display: "flex", gap: 6 }}>
-            <div style={{ width: 26, height: 26, borderRadius: 8, background: "rgba(255,255,255,.08)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11 }}>🔔</div>
-            <div style={{ width: 26, height: 26, borderRadius: 8, background: "rgba(255,255,255,.08)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11 }}>🔍</div>
+            <div style={{ width: 26, height: 26, borderRadius: 8, background: "rgba(255,255,255,.08)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,.6)" }}><Icon name="bell" size={13} /></div>
+            <div style={{ width: 26, height: 26, borderRadius: 8, background: "rgba(255,255,255,.08)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,.6)" }}><Icon name="search" size={13} /></div>
           </div>
         </div>
         {/* Search */}
         <div style={{ margin: "0 14px 12px", padding: "8px 10px", borderRadius: 10, background: "rgba(255,255,255,.07)", border: "1px solid rgba(255,255,255,.08)", display: "flex", alignItems: "center", gap: 6, fontSize: 9, color: "rgba(255,255,255,.4)" }}>
-          🔍 ابحث عن خدمة...
+          <Icon name="search" size={11} style={{ opacity: .5 }} /> ابحث عن خدمة...
         </div>
         {/* Categories */}
         <div style={{ padding: "0 14px 12px", display: "flex", gap: 8, overflowX: "hidden" }}>
-          {[["🧹","تنظيف","#4F46E5"],["🍳","طبخ","#06B6D4"],["👶","أطفال","#8B5CF6"],["👴","كبار","#10B981"]].map(([e,l,c]) => (
+          {[["broom","تنظيف","#4F46E5"],["pan","طبخ","#06B6D4"],["baby","أطفال","#8B5CF6"],["elder","كبار","#10B981"]].map(([e,l,c]) => (
             <div key={l} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, flexShrink: 0 }}>
-              <div style={{ width: 34, height: 34, borderRadius: 10, background: `${c}22`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, border: `1px solid ${c}33` }}>{e}</div>
+              <div style={{ width: 34, height: 34, borderRadius: 10, background: `${c}22`, display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${c}33`, color: c }}><Icon name={e as IconName} size={16} /></div>
               <span style={{ fontSize: 7, color: "rgba(255,255,255,.55)", fontWeight: 600 }}>{l}</span>
             </div>
           ))}
         </div>
         {/* Banner */}
         <div style={{ margin: "0 14px 12px", padding: "12px", borderRadius: 14, background: "linear-gradient(135deg,#4F46E5,#06B6D4)", position: "relative", overflow: "hidden" }}>
-          <div style={{ position: "absolute", insetInlineEnd: 8, top: 6, fontSize: 22, opacity: .25 }}>✨</div>
+          <div style={{ position: "absolute", insetInlineEnd: 8, top: 6, opacity: .3, color: "#fff" }}><Icon name="sparkle" size={20} strokeWidth={1.3} /></div>
           <div style={{ fontSize: 8, color: "rgba(255,255,255,.75)", marginBottom: 2 }}>عرض الأسبوع</div>
           <div style={{ fontSize: 12, fontWeight: 900, color: "#fff", marginBottom: 2 }}>احجزي الآن وتوفّري</div>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -49,17 +52,21 @@ function PhoneMockup({ delay = 0 }: { delay?: number }) {
         </div>
         {/* Workers */}
         <div style={{ padding: "0 14px" }}>
-          <div style={{ fontSize: 9, fontWeight: 800, color: "rgba(255,255,255,.85)", marginBottom: 8 }}>⭐ الأعلى تقييماً</div>
-          {[{ n: "ماريا سانتوس", s: "تنظيف عام", r: "4.9", p: "$30/س" },
+          <div style={{ fontSize: 9, fontWeight: 800, color: "rgba(255,255,255,.85)", marginBottom: 8, display: "flex", alignItems: "center", gap: 4 }}>
+            <Icon name="star" size={11} style={{ color: "#fbbf24" }} /> الأعلى تقييماً
+          </div>
+          {[{ n: "زينب كاظم", s: "تنظيف عام", r: "4.9", p: "$30/س" },
             { n: "فاطمة علي", s: "طبخ وتنظيف", r: "4.8", p: "$25/س" }].map((w, i) => (
             <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, padding: "7px 8px", borderRadius: 10, background: "rgba(255,255,255,.05)", border: "1px solid rgba(255,255,255,.07)" }}>
-              <div style={{ width: 26, height: 26, borderRadius: 8, background: i === 0 ? "#4F46E5" : "#06B6D4", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12 }}>👩</div>
+              <div style={{ width: 26, height: 26, borderRadius: 8, background: i === 0 ? "#4F46E5" : "#06B6D4", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff" }}><Icon name="user" size={13} /></div>
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 9, fontWeight: 700, color: "#fff" }}>{w.n}</div>
                 <div style={{ fontSize: 7, color: "rgba(255,255,255,.4)" }}>{w.s}</div>
               </div>
               <div style={{ textAlign: "end" }}>
-                <div style={{ fontSize: 8, color: "#fbbf24", fontWeight: 700 }}>⭐ {w.r}</div>
+                <div style={{ fontSize: 8, color: "#fbbf24", fontWeight: 700, display: "flex", alignItems: "center", gap: 2, justifyContent: "flex-end" }}>
+                  <Icon name="star" size={9} /> {w.r}
+                </div>
                 <div style={{ fontSize: 7, color: "rgba(255,255,255,.5)" }}>{w.p}</div>
               </div>
             </div>
@@ -67,9 +74,11 @@ function PhoneMockup({ delay = 0 }: { delay?: number }) {
         </div>
         {/* Bottom nav */}
         <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, display: "flex", justifyContent: "space-around", padding: "10px 0 14px", borderTop: "1px solid rgba(255,255,255,.06)", background: "rgba(12,9,26,.9)", backdropFilter: "blur(10px)" }}>
-          {[["🏠",true],["🔍",false],["📋",false],["💬",false],["👤",false]].map(([ic, active], k) => (
+          {[["home",true],["search",false],["clipboard",false],["chat",false],["user",false]].map(([ic, active], k) => (
             <div key={k} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-              <div style={{ fontSize: active ? 17 : 13, filter: active ? "drop-shadow(0 0 6px #4F46E5)" : "none", opacity: active ? 1 : .35 }}>{ic as string}</div>
+              <div style={{ color: "#fff", opacity: active ? 1 : .35, filter: active ? "drop-shadow(0 0 6px #4F46E5)" : "none" }}>
+                <Icon name={ic as IconName} size={active ? 17 : 15} strokeWidth={active ? 1.9 : 1.6} />
+              </div>
             </div>
           ))}
         </div>
@@ -83,7 +92,7 @@ export default function HeroSection() {
   const ar = locale === "ar";
 
   return (
-    <section style={{
+    <section id="hero" style={{
       background: "linear-gradient(165deg, #0B0918 0%, #1C1640 45%, #0D1426 100%)",
       minHeight: "100dvh", display: "flex", alignItems: "center",
       paddingTop: 100, paddingBottom: 80, position: "relative", overflow: "hidden",
@@ -128,38 +137,38 @@ export default function HeroSection() {
             {/* Sub */}
             <p className="t-lead anim-up3" style={{ color: "rgba(255,255,255,.62)", maxWidth: 460 }}>
               {ar
-                ? "احجز خدمة منزلية واضحة السعر: تنظيف، رعاية أطفال، أو طبخ. تدفع بعد إتمام الخدمة."
-                : "Book a clearly priced home service: cleaning, childcare or cooking. You pay after the service is done."}
+                ? "احجز عاملة تنظيف أو رعاية أطفال أو طبخ في بغداد وبقية المدن العراقية، بسعر واضح قبل الحجز — والدفع بعد إتمام الخدمة."
+                : "Book cleaning, childcare or cooking help in Baghdad and across Iraq, with a clear price before booking — and payment only after the service is done."}
             </p>
 
             {/* CTAs */}
             <div className="anim-up4 hero-text-cta" style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <a href="#download" className="btn btn-primary" style={{ padding: ".9rem 2rem", fontSize: ".95rem" }}>
+              <a href={`/${locale}/download`} className="btn btn-primary" style={{ padding: ".9rem 2rem", fontSize: ".95rem" }}>
                 <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" />
-                </svg>
-                {ar ? "App Store" : "App Store"}
-              </a>
-              <a href="#download" className="btn btn-dark" style={{ padding: ".9rem 2rem", fontSize: ".95rem" }}>
-                <svg width="17" height="17" fill="currentColor" viewBox="0 0 24 24">
                   <path d="M3.18 23.76A1 1 0 012 22.84V1.16A1 1 0 013.18.24l11.67 11.76-11.67 11.76z" />
                 </svg>
-                {ar ? "Google Play" : "Google Play"}
+                {ar ? "تحميل نسخة أندرويد" : "Get the Android build"}
+              </a>
+              <a href={`/${locale}/workers`} className="btn btn-dark" style={{ padding: ".9rem 2rem", fontSize: ".95rem" }}>
+                <svg width="17" height="17" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12 12a5 5 0 100-10 5 5 0 000 10zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5z" />
+                </svg>
+                {ar ? "تصفّح العاملات" : "Browse workers"}
               </a>
               <a href={`/${locale}/app-demo`}
                 style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: ".9rem 2rem", borderRadius: 14, fontWeight: 800, fontSize: ".95rem", cursor: "pointer", textDecoration: "none", background: "linear-gradient(135deg, rgba(6,182,212,.2), rgba(79,70,229,.2))", border: "1.5px solid rgba(6,182,212,.4)", color: "#67e8f9", backdropFilter: "blur(12px)", transition: "all .2s" }}
                 onMouseEnter={e => { const el = e.currentTarget as HTMLAnchorElement; el.style.background = "linear-gradient(135deg,rgba(6,182,212,.35),rgba(79,70,229,.35))"; el.style.transform = "translateY(-2px)"; }}
                 onMouseLeave={e => { const el = e.currentTarget as HTMLAnchorElement; el.style.background = "linear-gradient(135deg,rgba(6,182,212,.2),rgba(79,70,229,.2))"; el.style.transform = "translateY(0)"; }}>
                 <span style={{ fontSize: 16 }}>▶</span>
-                {ar ? "جرّب أون لاين" : "Try Online"}
+                {ar ? "معاينة الواجهة" : "Preview the UI"}
               </a>
             </div>
 
             {/* Stats */}
             <div className="hero-stats anim-up4" style={{ display: "flex", gap: "2.5rem", paddingTop: 8 }}>
               {(ar
-                ? [["4.9 ⭐","تقييم العملاء"],["1,200+","حجز مكتمل"],["150+","عاملة موثّقة"],["98%","نسبة الرضا"]]
-                : [["4.9 ⭐","User Rating"],["1,200+","Completed Bookings"],["150+","Verified Maids"],["98%","Satisfaction"]]
+                ? [["19 مدينة","عراقية مدعومة"],["سعر معلن","قبل الحجز"],["بعد الإتمام","موعد الدفع"],["تقييم موثوق","من حجز مكتمل"]]
+                : [["19 cities","across Iraq"],["Price upfront","before booking"],["After the job","payment is due"],["Verified reviews","from completed bookings"]]
               ).map(([v, l]) => (
                 <div key={l}>
                   <div style={{ fontSize: "1.4rem", fontWeight: 900, color: "#fff" }}>{v}</div>
@@ -185,10 +194,10 @@ export default function HeroSection() {
               {/* Floating card: confirmed */}
               <div className="glass floatR" style={{ position: "absolute", top: "12%", insetInlineStart: "-75px", padding: "10px 14px", borderRadius: 14, minWidth: 150, zIndex: 10 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <div style={{ width: 30, height: 30, borderRadius: 8, background: "rgba(16,185,129,.2)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14 }}>✅</div>
+                  <div style={{ width: 30, height: 30, borderRadius: 8, background: "rgba(16,185,129,.2)", display: "flex", alignItems: "center", justifyContent: "center", color: "#34d399" }}><Icon name="check" size={15} strokeWidth={2.2} /></div>
                   <div>
                     <div style={{ fontSize: 10, fontWeight: 800, color: "#fff" }}>{ar ? "تم التأكيد!" : "Confirmed!"}</div>
-                    <div style={{ fontSize: 8, color: "rgba(255,255,255,.5)" }}>Maria Santos</div>
+                    <div style={{ fontSize: 8, color: "rgba(255,255,255,.5)" }}>{ar ? "معاينة للواجهة" : "UI preview"}</div>
                   </div>
                 </div>
               </div>
@@ -197,7 +206,7 @@ export default function HeroSection() {
                 <div style={{ display: "flex", gap: 2, marginBottom: 2 }}>
                   {"★★★★★".split("").map((s, i) => <span key={i} style={{ color: "#fbbf24", fontSize: 11 }}>{s}</span>)}
                 </div>
-                <div style={{ fontSize: 9, color: "rgba(255,255,255,.5)" }}>{ar ? "خدمة ممتازة!" : "Excellent service!"}</div>
+                <div style={{ fontSize: 9, color: "rgba(255,255,255,.5)" }}>{ar ? "التقييم بعد إتمام الخدمة" : "Rated after completion"}</div>
               </div>
             </div>
 
@@ -205,6 +214,9 @@ export default function HeroSection() {
             <div className="hide-mobile" style={{ transform: "rotate(8deg) translateY(20px) scale(.88)", zIndex: 1, opacity: .7, position: "relative" }}>
               <PhoneMockup delay={1.2} />
             </div>
+            <span style={{ position: "absolute", bottom: -28, insetInlineStart: 0, fontSize: ".7rem", color: "rgba(255,255,255,.35)" }}>
+              {ar ? "معاينة توضيحية للواجهة — ليست بيانات حقيقية" : "Illustrative UI preview — not real data"}
+            </span>
           </div>
         </div>
 

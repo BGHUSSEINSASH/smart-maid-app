@@ -3,8 +3,8 @@ import Footer from "../../../components/layout/Footer";
 import LegalContent from "../../../components/sections/LegalContent";
 
 export const metadata = {
-  title: "الشروط والأحكام | Terms — شغّالتي",
-  description: "شروط استخدام تطبيق شغّالتي.",
+  title: "الشروط والأحكام | Terms — Servi",
+  description: "شروط استخدام تطبيق Servi.",
 };
 
 export default async function TermsPage({

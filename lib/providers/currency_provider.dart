@@ -3,7 +3,13 @@ import '../core/storage/local_store.dart';
 
 enum AppCurrency { usd, iqd }
 
-const double _kIqdPerUsd = 1300.0;
+/// تحويل ثابت بالسعر الرسمي لدى البنك المركزي العراقي.
+/// الأرقام في كل التطبيق مخزونة بالدولار، والعملة وجه عرض فقط.
+const double _kIqdPerUsd = 1320.0;
+
+/// الدينار لا يملك فئة أقل من 500، لذا يُقرَّب المعروض إلى أقرب 500
+/// بدل 15,840 التي لا يمكن دفعها فعلياً.
+const int _kIqdRounding = 500;
 
 extension CurrencyX on AppCurrency {
   String format(double usdAmount) {
@@ -11,15 +17,16 @@ extension CurrencyX on AppCurrency {
       case AppCurrency.usd:
         return '\$${usdAmount.toStringAsFixed(0)}';
       case AppCurrency.iqd:
-        final iqd = (usdAmount * _kIqdPerUsd).round();
+        final iqd =
+            ((usdAmount * _kIqdPerUsd) / _kIqdRounding).round() * _kIqdRounding;
         return '${_commify(iqd)} د.ع';
     }
   }
 
   String get label =>
-      this == AppCurrency.usd ? 'دولار أمريكي (\$)' : 'دينار عراقي (د.ع)';
-  String get symbol => this == AppCurrency.usd ? '\$' : 'د.ع';
-  String get code => this == AppCurrency.usd ? 'USD' : 'IQD';
+      this == AppCurrency.iqd ? 'دينار عراقي (د.ع)' : 'دولار أمريكي (\$)';
+  String get symbol => this == AppCurrency.iqd ? 'د.ع' : '\$';
+  String get code => this == AppCurrency.iqd ? 'IQD' : 'USD';
 }
 
 String _commify(int n) {
@@ -34,9 +41,11 @@ String _commify(int n) {
 
 class CurrencyNotifier extends StateNotifier<AppCurrency> {
   CurrencyNotifier()
-      : super(LocalStore.currencyCodeCache == 'iqd'
-            ? AppCurrency.iqd
-            : AppCurrency.usd);
+    : super(
+        LocalStore.currencyCodeCache == 'usd'
+            ? AppCurrency.usd
+            : AppCurrency.iqd,
+      );
   void set(AppCurrency c) {
     state = c;
     LocalStore.persistCurrency(c == AppCurrency.usd ? 'usd' : 'iqd');

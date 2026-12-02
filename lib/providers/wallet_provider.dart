@@ -79,7 +79,8 @@ class WalletNotifier extends StateNotifier<WalletState> {
               (t) => t.name == json['type'],
               orElse: () => WalletTxType.payment,
             ),
-            date: DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
+            date:
+                DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
                 DateTime.now(),
           );
         }).toList(),

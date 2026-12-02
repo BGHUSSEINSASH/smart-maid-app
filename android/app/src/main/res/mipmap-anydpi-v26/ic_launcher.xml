@@ -6,7 +6,6 @@
           android:drawable="@drawable/ic_launcher_foreground"
           android:inset="16%" />
   </foreground>
-  <!-- طبقة monochrome لأيقونة السمات في Android 13+ (G4). -->
   <monochrome>
       <inset
           android:drawable="@drawable/ic_launcher_monochrome"

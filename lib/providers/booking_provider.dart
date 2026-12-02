@@ -87,8 +87,12 @@ class BookingFlowState {
       .where((e) => selectedExtras.contains(e.id))
       .fold(0.0, (sum, e) => sum + e.priceUsd);
 
-  static const double _expressFee = 5.0;
-  static const double _toolsFee = 10.0;
+  /// الرسوم الثابتة بالدولار؛ الشاشات تعرضها عبر currencyProvider وحده.
+  static const double expressFeeUsd = 5.0;
+  static const double toolsFeeUsd = 10.0;
+
+  static const double _expressFee = expressFeeUsd;
+  static const double _toolsFee = toolsFeeUsd;
 
   double get expressFeeTotal => expressFee ? _expressFee : 0.0;
   double get toolsFeeTotal => needTools ? _toolsFee : 0.0;
@@ -115,7 +119,8 @@ class BookingFlowNotifier extends StateNotifier<BookingFlowState> {
   void selectTimeSlot(String t) => state = state.copyWith(timeSlot: t);
   void setBookingType(BookingType t) => state = state.copyWith(bookingType: t);
   void setNotes(String n) => state = state.copyWith(notes: n);
-  void toggleExpressFee() => state = state.copyWith(expressFee: !state.expressFee);
+  void toggleExpressFee() =>
+      state = state.copyWith(expressFee: !state.expressFee);
   void toggleNeedTools() => state = state.copyWith(needTools: !state.needTools);
   void toggleExtra(String id) {
     final list = List<String>.from(state.selectedExtras);
@@ -185,8 +190,9 @@ class MyBookingsNotifier extends StateNotifier<List<BookingModel>> {
 
   void markPaid(String id) {
     state = state
-        .map((b) =>
-            b.id == id ? b.copyWith(paymentStatus: PaymentStatus.paid) : b)
+        .map(
+          (b) => b.id == id ? b.copyWith(paymentStatus: PaymentStatus.paid) : b,
+        )
         .toList();
     LocalStore.persistBookings(state);
   }
@@ -197,9 +203,7 @@ class MyBookingsNotifier extends StateNotifier<List<BookingModel>> {
   }
 
   void _setStatus(String id, BookingStatus s) {
-    state = state
-        .map((b) => b.id == id ? b.copyWith(status: s) : b)
-        .toList();
+    state = state.map((b) => b.id == id ? b.copyWith(status: s) : b).toList();
     LocalStore.persistBookings(state);
   }
 }
@@ -255,6 +259,7 @@ Future<BookingResult> confirmCurrentBooking(WidgetRef ref) async {
     return (ok: false, bookingId: '', error: 'أكمل بيانات الحجز أولاً');
   }
   final worker = flow.worker!;
+  final couponCode = ref.read(couponProvider)?.code;
   final scheduled = DateTime(
     flow.date!.year,
     flow.date!.month,
@@ -278,6 +283,8 @@ Future<BookingResult> confirmCurrentBooking(WidgetRef ref) async {
       'scheduledFor': scheduled.toIso8601String(),
       'notes': flow.notes,
       'paymentMethod': 'cash',
+      // الخصم يُطبَّق ويُستهلك على الخادم، فيبقى محفوظاً في الحجز نفسه.
+      if (couponCode != null && couponCode.isNotEmpty) 'couponCode': couponCode,
     });
 
     final id = res['id']?.toString() ?? '';
@@ -331,9 +338,10 @@ BookingModel bookingFromApi(Map<String, dynamic> json) {
   final worker = Catalog.byId(json['workerId']?.toString() ?? '');
   final scheduled =
       DateTime.tryParse(json['scheduledFor']?.toString() ?? '') ??
-          DateTime.now();
+      DateTime.now();
   final status = switch (json['status']?.toString()) {
     'accepted' => BookingStatus.confirmed,
+    'in_progress' => BookingStatus.inProgress,
     'completed' => BookingStatus.completed,
     'cancelled' || 'rejected' => BookingStatus.cancelled,
     _ => BookingStatus.pending,
@@ -350,12 +358,14 @@ BookingModel bookingFromApi(Map<String, dynamic> json) {
     workerImage: worker?.imageUrl ?? '',
     userId: json['userId']?.toString() ?? '',
     date: scheduled,
-    timeSlot: '${scheduled.hour.toString().padLeft(2, '0')}:'
+    timeSlot:
+        '${scheduled.hour.toString().padLeft(2, '0')}:'
         '${scheduled.minute.toString().padLeft(2, '0')}',
     service: worker?.category ?? '',
     total: (json['total'] as num?)?.toDouble() ?? 0,
     status: status,
     paymentStatus: payment,
     notes: json['notes']?.toString() ?? '',
+    completionCode: json['completionCode']?.toString() ?? '',
   );
 }

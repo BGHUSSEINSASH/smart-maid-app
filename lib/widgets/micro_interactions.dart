@@ -240,6 +240,7 @@ class _AnimatedCounterState extends State<AnimatedCounter>
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
+            tooltip: 'تقليل العدد',
             onPressed: _decrement,
             icon: const Icon(Icons.remove),
             iconSize: 18,
@@ -263,6 +264,7 @@ class _AnimatedCounterState extends State<AnimatedCounter>
             ),
           ),
           IconButton(
+            tooltip: 'زيادة العدد',
             onPressed: _increment,
             icon: const Icon(Icons.add),
             iconSize: 18,

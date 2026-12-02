@@ -18,7 +18,7 @@ function canAccess(req: AuthedRequest, bookingId: string): boolean {
 
 router.get('/:bookingId', requireAuth, (req: AuthedRequest, res) => {
   if (!canAccess(req, String(req.params.bookingId))) {
-    res.status(403).json({ message: 'Forbidden' });
+    res.status(403).json({ message: 'لا تملك صلاحية لهذه المحادثة' });
     return;
   }
   const booking = bookings.find((b) => b.id === String(req.params.bookingId))!;
@@ -28,13 +28,15 @@ router.get('/:bookingId', requireAuth, (req: AuthedRequest, res) => {
       ? workerUserId(booking.workerId)
       : booking.userId;
   if (otherId && isBlocked(req.user!.id, otherId)) {
-    res.status(403).json({ message: 'blocked', blocked: true });
+    res.status(403).json({ message: 'هذه المحادثة موقوفة بسبب الحظر', blocked: true });
     return;
   }
   const list = messages
     .filter((m) => m.bookingId === String(req.params.bookingId))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  res.json({ messages: list });
+  // معرّف الطرف الآخر: يحتاجه التطبيق للحظر قبل أن تكون هناك رسائل،
+  // ولا يستطيع اشتقاقه وحده لأن العامل مرتبط بحساب مستقل.
+  res.json({ messages: list, otherUserId: otherId ?? '' });
 });
 
 const messageSchema = z.object({
@@ -43,12 +45,12 @@ const messageSchema = z.object({
 
 router.post('/:bookingId', requireAuth, (req: AuthedRequest, res) => {
   if (!canAccess(req, String(req.params.bookingId))) {
-    res.status(403).json({ message: 'Forbidden' });
+    res.status(403).json({ message: 'لا تملك صلاحية لهذه المحادثة' });
     return;
   }
   const parsed = messageSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ message: 'Invalid payload' });
+    res.status(400).json({ message: 'رسالة غير صالحة' });
     return;
   }
   const booking = bookings.find((b) => b.id === String(req.params.bookingId))!;
@@ -80,16 +82,16 @@ const reportSchema = z.object({
 
 router.post('/:bookingId/report', requireAuth, (req: AuthedRequest, res) => {
   if (!canAccess(req, String(req.params.bookingId))) {
-    res.status(403).json({ message: 'Forbidden' });
+    res.status(403).json({ message: 'لا تملك صلاحية لهذه المحادثة' });
     return;
   }
   const parsed = reportSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ message: 'Invalid payload' });
+    res.status(400).json({ message: 'رسالة غير صالحة' });
     return;
   }
   persist();
-  res.status(201).json({ ok: true, message: 'Report received' });
+  res.status(201).json({ ok: true, message: 'استُلم البلاغ' });
 });
 
 export default router;

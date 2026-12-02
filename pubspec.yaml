@@ -1,5 +1,5 @@
 name: smart_maid_app
-description: "Smart Maid full system mobile app."
+description: "Servi — تطبيق حجز الخدمات المنزلية في العراق (بالدينار العراقي والدولار)."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -57,23 +57,34 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_native_splash: ^2.4.3
   flutter_launcher_icons: ^0.14.1
+  # أداة tool/gen_brand_assets.dart فقط: توليد طبقات الأيقونة من الأصل.
+  image: ^4.8.0
 
 flutter_launcher_icons:
   android: true
   ios: true
+  # متجر آبل يرفض أيقونة فيها شفافية — تُسطّح على خلفية معتمة.
+  remove_alpha_ios: true
+  image_path: "assets/icon/icon.png"
+  adaptive_icon_background: "#4F46E5"
+  adaptive_icon_foreground: "assets/icon/icon_foreground.png"
+  # طبقة الأحادية لأيقونة السمات في Android 13+.
+  adaptive_icon_monochrome: "assets/icon/icon_monochrome.png"
+  web:
+    generate: true
+    image_path: "assets/icon/icon.png"
+    background_color: "#4F46E5"
+    theme_color: "#4F46E5"
   windows:
     generate: true
     image_path: "assets/icon/icon.png"
     icon_size: 48
-  image_path: "assets/icon/icon.png"
-  adaptive_icon_background: "#4F46E5"
-  adaptive_icon_foreground: "assets/icon/icon_foreground.png"
 
 flutter_native_splash:
   color: "#4F46E5"
   color_dark: "#0F172A"
   image: assets/icon/icon.png
-  branding: assets/icon/icon.png
+  # لا branding: كان نفس الملف يُرسم مرّتين فوق بعضهما في شاشة البداية الأصلية.
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

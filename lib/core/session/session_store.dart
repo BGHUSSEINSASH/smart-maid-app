@@ -10,9 +10,7 @@ class SessionStore {
   static const _kToken = 'smart_maid.session.token';
 
   /// الرمز يُخزَّن في Keychain / Keystore وليس في التفضيلات العادية.
-  static const _secure = FlutterSecureStorage(
-    aOptions: AndroidOptions(),
-  );
+  static const _secure = FlutterSecureStorage(aOptions: AndroidOptions());
 
   static Future<AppUser?> loadUser() async {
     try {
@@ -129,4 +127,3 @@ mixin SettingsPersistence {
     }
   }
 }
-

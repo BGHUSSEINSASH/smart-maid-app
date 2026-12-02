@@ -1,22 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../widgets/animations.dart';
 
 class AppNav {
   AppNav._();
 
-  static Future pushSlide(BuildContext context, Widget page) =>
-      Navigator.of(context).push(SlideInRoute(page: page));
-
-  static Future<T?> pushFade<T>(BuildContext context, Widget page) =>
-      Navigator.of(context).push<T>(
-        PageRouteBuilder(
-          pageBuilder: (_, _, _) => page,
-          transitionsBuilder: (_, animation, _, child) =>
-              FadeTransition(opacity: animation, child: child),
-          transitionDuration: const Duration(milliseconds: 260),
-        ),
-      );
+  /// فتح شاشة فوق الحالية من نفس الـNavigator حين لا يكون لها مسار في الراوتر.
+  ///
+  /// الحركة تأتي من `pageTransitionsTheme` في الثيم (محور مشترك أفقي)، وهي
+  /// حركة الراوتر نفسها. كان المسار هنا `PageRouteBuilder`، وهذا النوع لا
+  /// يحرّك الصفحة المغطّاة إطلاقًا: secondaryAnimation لا تُربط، فتبقى القديمة
+  /// ثابتة تحت الجديدة ويقرأ الانتقال كانتهاء التطبيق لا كتقدّم داخله.
+  static Future<T?> push<T>(BuildContext context, Widget page) => Navigator.of(
+    context,
+  ).push<T>(MaterialPageRoute<T>(builder: (context) => page));
 }
 
 class Haptics {

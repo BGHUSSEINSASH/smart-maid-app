@@ -9,7 +9,7 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
-  String get appName => 'Smart Maid';
+  String get appName => 'Servi';
 
   @override
   String get tabHome => 'الرئيسية';

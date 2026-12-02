@@ -21,8 +21,18 @@ function userByCode(code: string) {
   return users.find((u) => codeFor(u.id) === normalized);
 }
 
+/// إحصاءات الإحالة الحقيقية: تُحسب من سجل نقاط المستخدم نفسه، لأن
+/// كل إحالة ناجحة تُسجَّل لديه بصف "مكافأة إحالة". لا أعداد تقديرية.
 router.get('/me', requireAuth, (req: AuthedRequest, res) => {
-  res.json({ code: codeFor(req.user!.id) });
+  const record = loyaltyByUser.get(req.user!.id);
+  const rewards = (record?.history ?? []).filter(
+    (h) => h.title === 'مكافأة إحالة',
+  );
+  res.json({
+    code: codeFor(req.user!.id),
+    invitedCount: rewards.length,
+    pointsEarned: rewards.reduce((sum, h) => sum + h.points, 0),
+  });
 });
 
 const applySchema = z.object({ code: z.string().min(4) });
@@ -30,7 +40,7 @@ const applySchema = z.object({ code: z.string().min(4) });
 router.post('/apply', requireAuth, (req: AuthedRequest, res) => {
   const parsed = applySchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ message: 'Invalid payload' });
+    res.status(400).json({ message: 'كود الإحالة غير صحيح' });
     return;
   }
   const owner = userByCode(parsed.data.code);
@@ -74,7 +84,7 @@ router.post('/apply', requireAuth, (req: AuthedRequest, res) => {
   loyaltyByUser.set(owner.id, ownerRecord);
 
   persist();
-  res.json({ message: 'Referral applied', points: mine.points });
+  res.json({ message: 'تمّت الإحالة', points: mine.points });
 });
 
 router.get('/:code', (req, res) => {

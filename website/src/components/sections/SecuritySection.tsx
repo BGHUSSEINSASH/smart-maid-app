@@ -1,22 +1,23 @@
 "use client";
 import { useLocale } from "next-intl";
+import Icon, { type IconName } from "../ui/Icon";
 
 const ITEMS_AR = [
-  { i:"🔐", t:"تشفير SSL كامل", d:"بياناتك محمية بتشفير من طرف لطرف على كل الاتصالات" },
-  { i:"✅", t:"توثيق الهوية KYC", d:"التحقق من كل عاملة بالمستندات الرسمية قبل التفعيل" },
-  { i:"💰", t:"حماية الأموال Escrow", d:"نظام Escrow يحتجز المبلغ ويحوّله فقط بعد إتمام الخدمة" },
-  { i:"🔒", t:"قفل التطبيق PIN", d:"حماية إضافية برمز سري مشفّر أو بصمة الإصبع" },
-  { i:"📜", t:"سجل تدقيق كامل", d:"كل عملية مسجّلة وقابلة للمراجعة بشفافية تامة" },
-  { i:"🛡️", t:"صلاحيات متدرّجة", d:"24 صلاحية للموظفين الإداريين — SuperAdmin إلى وكيل دعم" },
+  { i:"shieldKey", t:"اتصالات مشفّرة", d:"كل الطلبات تجري عبر HTTPS، وكلمة المرور تُخزَّن مُجزّأة ولا تُحفظ كنص" },
+  { i:"idCard", t:"توثيق الهوية", d:"رقم البطاقة الوطنية يُرسَل للخادم ويُراجَع قبل ظهور العاملة في البحث" },
+  { i:"cash", t:"الدفع بعد الخدمة", d:"لا يستحق الدفع إلا بعد تسجيل الحجز كمكتمل داخل التطبيق" },
+  { i:"lock", t:"قفل التطبيق برمز PIN", d:"رمز سري محفوظ في تخزين آمن على الجهاز نفسه" },
+  { i:"doc", t:"سجل تدقيق كامل", d:"العمليات الحساسة تُسجَّل وتُراجَع من الإدارة" },
+  { i:"shield", t:"تحكم بحسابك", d:"حظر مستخدم، فتح تذكرة دعم، أو حذف الحساب وكل بياناته نهائياً" },
 ];
 
 const ITEMS_EN = [
-  { i:"🔐", t:"Full SSL Encryption", d:"Your data protected with end-to-end encryption on all connections" },
-  { i:"✅", t:"KYC Identity Verification", d:"Every maid verified with official documents before activation" },
-  { i:"💰", t:"Escrow Money Protection", d:"System holds funds and only transfers after service completion" },
-  { i:"🔒", t:"PIN App Lock", d:"Extra protection with encrypted PIN code or fingerprint" },
-  { i:"📜", t:"Full Audit Trail", d:"Every action logged and reviewable with complete transparency" },
-  { i:"🛡️", t:"Granular Permissions", d:"24 admin permissions — from SuperAdmin to support agent" },
+  { i:"shieldKey", t:"Encrypted transport", d:"All requests run over HTTPS; passwords are stored hashed, never as plain text" },
+  { i:"idCard", t:"Identity verification", d:"The Iraqi national ID number is sent to the server and reviewed before a worker appears in search" },
+  { i:"cash", t:"Pay after the service", d:"Payment is only due once the booking is marked completed in the app" },
+  { i:"lock", t:"PIN app lock", d:"A passcode kept in secure device storage" },
+  { i:"doc", t:"Audit trail", d:"Sensitive actions are logged and reviewable by the platform team" },
+  { i:"shield", t:"Control of your account", d:"Block a user, open a support ticket, or delete the account and all its data" },
 ];
 
 export default function SecuritySection() {
@@ -50,7 +51,9 @@ export default function SecuritySection() {
             <div key={i} style={{ padding:"1.75rem 1.5rem", borderRadius:20, textAlign:"center", background:"rgba(255,255,255,.04)", border:"1px solid rgba(255,255,255,.08)", backdropFilter:"blur(12px)", transition:"all .25s", cursor:"default" }}
               onMouseEnter={e=>{const el=e.currentTarget as HTMLDivElement;el.style.background="rgba(79,70,229,.12)";el.style.borderColor="rgba(79,70,229,.35)";el.style.transform="translateY(-4px)";}}
               onMouseLeave={e=>{const el=e.currentTarget as HTMLDivElement;el.style.background="rgba(255,255,255,.04)";el.style.borderColor="rgba(255,255,255,.08)";el.style.transform="translateY(0)";}}>
-              <div style={{ fontSize:"2.2rem", marginBottom:"1rem" }}>{item.i}</div>
+              <div style={{ display:"flex", justifyContent:"center", marginBottom:"1rem", color:"#a5b4fc" }}>
+                <Icon name={item.i as IconName} size={34} strokeWidth={1.4} />
+              </div>
               <h3 style={{ fontSize:"1rem", fontWeight:800, color:"#fff", marginBottom:".6rem" }}>{item.t}</h3>
               <p style={{ fontSize:".83rem", color:"rgba(255,255,255,.45)", lineHeight:1.65 }}>{item.d}</p>
             </div>

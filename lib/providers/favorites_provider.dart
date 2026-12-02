@@ -18,7 +18,6 @@ class FavoritesNotifier extends StateNotifier<Set<String>> {
   bool isFavorite(String workerId) => state.contains(workerId);
 }
 
-final favoritesProvider =
-    StateNotifierProvider<FavoritesNotifier, Set<String>>(
-      (ref) => FavoritesNotifier(),
-    );
+final favoritesProvider = StateNotifierProvider<FavoritesNotifier, Set<String>>(
+  (ref) => FavoritesNotifier(),
+);

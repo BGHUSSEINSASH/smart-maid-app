@@ -40,7 +40,7 @@ const reviewSchema = z.object({
 router.post('/', requireAuth, (req: AuthedRequest, res) => {
   const parsed = reviewSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ message: 'Invalid payload' });
+    res.status(400).json({ message: 'بيانات التقييم غير صحيحة' });
     return;
   }
 
@@ -48,15 +48,15 @@ router.post('/', requireAuth, (req: AuthedRequest, res) => {
     (b) => b.id === parsed.data.bookingId && b.userId === req.user!.id,
   );
   if (!booking) {
-    res.status(404).json({ message: 'Booking not found' });
+    res.status(404).json({ message: 'الحجز غير موجود' });
     return;
   }
   if (booking.status !== 'completed') {
-    res.status(400).json({ message: 'You can review only completed bookings' });
+    res.status(400).json({ message: 'يمكنك تقييم الحجوزات المكتملة فقط' });
     return;
   }
   if (reviews.some((r) => r.bookingId === booking.id)) {
-    res.status(409).json({ message: 'Booking already reviewed' });
+    res.status(409).json({ message: 'قيّمت هذا الحجز سابقاً' });
     return;
   }
 
@@ -92,12 +92,12 @@ const reportSchema = z.object({ reason: z.string().min(3).max(500) });
 router.post('/:id/report', requireAuth, (req: AuthedRequest, res) => {
   const review = reviews.find((r) => r.id === String(req.params.id));
   if (!review) {
-    res.status(404).json({ message: 'Review not found' });
+    res.status(404).json({ message: 'التقييم غير موجود' });
     return;
   }
   const parsed = reportSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ message: 'Invalid payload' });
+    res.status(400).json({ message: 'بيانات التقييم غير صحيحة' });
     return;
   }
   reviewReports.push({
@@ -108,7 +108,7 @@ router.post('/:id/report', requireAuth, (req: AuthedRequest, res) => {
     createdAt: new Date().toISOString(),
   });
   persist();
-  res.status(201).json({ ok: true, message: 'Report received' });
+  res.status(201).json({ ok: true, message: 'استُلم البلاغ' });
 });
 
 export default router;

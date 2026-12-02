@@ -19,13 +19,12 @@ class SecurityState {
     bool? biometricEnabled,
     bool? isUnlocked,
     bool? loaded,
-  }) =>
-      SecurityState(
-        lockEnabled: lockEnabled ?? this.lockEnabled,
-        biometricEnabled: biometricEnabled ?? this.biometricEnabled,
-        isUnlocked: isUnlocked ?? this.isUnlocked,
-        loaded: loaded ?? this.loaded,
-      );
+  }) => SecurityState(
+    lockEnabled: lockEnabled ?? this.lockEnabled,
+    biometricEnabled: biometricEnabled ?? this.biometricEnabled,
+    isUnlocked: isUnlocked ?? this.isUnlocked,
+    loaded: loaded ?? this.loaded,
+  );
 
   /// هل يجب عرض شاشة القفل الآن؟
   bool get mustUnlock => lockEnabled && !isUnlocked;
@@ -75,7 +74,6 @@ class SecurityNotifier extends StateNotifier<SecurityState> {
   void unlock() => state = state.copyWith(isUnlocked: true);
 }
 
-final securityProvider =
-    StateNotifierProvider<SecurityNotifier, SecurityState>(
+final securityProvider = StateNotifierProvider<SecurityNotifier, SecurityState>(
   (ref) => SecurityNotifier(),
 );

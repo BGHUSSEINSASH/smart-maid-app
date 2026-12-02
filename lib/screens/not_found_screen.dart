@@ -21,8 +21,11 @@ class NotFoundScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.search_off_rounded,
-                  size: 56, color: AppColors.muted),
+              const Icon(
+                Icons.search_off_rounded,
+                size: 56,
+                color: AppColors.muted,
+              ),
               const SizedBox(height: 16),
               Text(
                 message,

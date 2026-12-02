@@ -1,8 +1,85 @@
 import fs from 'fs';
 import path from 'path';
 import bcrypt from 'bcryptjs';
+import { queuePersist } from './db';
+
+/// المرجع الجغرافي — مطابق لـ lib/data/iraq.dart في التطبيق.
+/// أي إضافة مدينة هنا يجب أن تصل إلى التطبيق في نفس الطلب حتى لا يختلف
+/// الفلتر عن بيانات الخادم.
+export const CITIES = [
+  'بغداد',
+  'البصرة',
+  'الموصل',
+  'أربيل',
+  'النجف',
+  'كربلاء',
+  'السليمانية',
+  'كركوك',
+  'الناصرية',
+  'الحلة',
+  'العمارة',
+  'السماوة',
+  'الديوانية',
+  'الكوت',
+  'تكريت',
+  'بعقوبة',
+  'الرمادي',
+  'الفلوجة',
+  'دهوك',
+] as const;
+
+export const DEFAULT_CITY = 'بغداد';
+
+/**
+ * تطبيع اسم المكان — نسخة مطابقة لـ `normalizeCity` في `lib/data/iraq.dart`.
+ * الهدف الوحيد: `بغداد - الكرادة` و`بغداد` و`الكرادة`/`كرادة` تتطابق.
+ */
+export function normalizeCity(value: string): string {
+  let v = value.trim().toLowerCase();
+  v = v.replace(/[\u064B-\u0652\u0640]/g, '');
+  v = v.replace(/[\s\-–—,،./]+/g, ' ');
+  v = v.replace(/أ/g, 'ا').replace(/إ/g, 'ا').replace(/آ/g, 'ا');
+  v = v.replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ة/g, 'ه');
+  v = v.replace(/^ال/, '');
+  return v.trim();
+}
+
+/** يذكر النص مدينة من `CITIES`؟ يعيدها بكتابتها الرسمية. */
+export function cityIn(value: string): string | null {
+  const hay = normalizeCity(value);
+  for (const c of CITIES) {
+    if (hay.includes(normalizeCity(c))) return c;
+  }
+  return null;
+}
+
+const IRAQI_MOBILE = /^07\d{9}$/;
+
+/**
+ * `+964 770 123 4567` و`009647701234567` و`07701234567` تصل إلى الصيغة
+ * نفسها. نسخة مطابقة لـ `normalizeIraqiPhone` في `lib/data/iraq.dart`.
+ */
+export function normalizeIraqiPhone(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.startsWith('00964')) return `0${digits.slice(5)}`;
+  if (digits.startsWith('964') && digits.length > 11) return `0${digits.slice(3)}`;
+  return digits;
+}
+
+export function isValidIraqiMobile(raw: string): boolean {
+  return IRAQI_MOBILE.test(normalizeIraqiPhone(raw));
+}
 
 export type AppRole = 'customer' | 'worker' | 'admin' | 'company';
+
+export type KycStatus = 'pending' | 'approved' | 'rejected';
+
+export interface KycRecord {
+  /** رقم البطاقة الوطنية مقنّعاً — لا يُخزَّن الرقم الكامل ولا يُرسل للواجهة. */
+  nationalIdMasked: string;
+  status: KycStatus;
+  submittedAt: string;
+}
 
 export interface User {
   id: string;
@@ -13,6 +90,17 @@ export interface User {
   phone?: string;
   suspended?: boolean;
   suspendReason?: string;
+  kyc?: KycRecord;
+  /** قيمة GPS الحالية (خط العرض, خط الطول) — "كل المحللين" قريبة. */
+  location?: string;
+  /** نطاق البحث الجغرافي للحالي (عاملة / عميل) بالكيلومترات. */
+  radiusKm?: number;
+  /** 2FA — بصمة TOTP خاضعة للنوع, ورموز الاسترداد. */
+  twoFactorEnabled?: boolean;
+  twoFactorSeed?: string;
+  twoFactorRecovery?: string[];
+  /** الجلسات النشطة (الجهازان) — يُحذف عند الخروج. */
+  sessions: Array<{ id: string; deviceName: string; createdAt: string }>;
   createdAt: string;
 }
 
@@ -28,6 +116,9 @@ export interface Worker {
   available: boolean;
   /** أيام إجازة معلنة (ISO dates) — تُحفظ على الخادم (X5). */
   leaveDates?: string[];
+  /** تاريخ GPS (خط العرض/الطول) — "كل المحللين" قريبة. */
+  location?: string;
+  verified?: boolean;
 }
 
 export interface Booking {
@@ -40,10 +131,23 @@ export interface Booking {
   addressId?: string;
   notes?: string;
   total: number;
+  /** الكوبون المطبَّق على الخادم ونسبته — `total` بعد الخصم لا قبله. */
+  couponCode?: string;
+  discountPercent?: number;
   paymentMethod: 'cash' | 'card';
-  status: 'pending' | 'accepted' | 'rejected' | 'completed' | 'cancelled';
+  status:
+    | 'pending'
+    | 'accepted'
+    | 'in_progress'
+    | 'rejected'
+    | 'completed'
+    | 'cancelled';
   paymentStatus: 'unpaid' | 'paid' | 'refunded';
   paymentIntentId?: string;
+  /** كود يُعرض للعميل وحده وتُدخله العاملة عند إنهاء الخدمة. */
+  completionCode?: string;
+  /** وقت آخر تغيير للموعد — يدل العاملة على أن الموعد ليس كما قبلته. */
+  rescheduledAt?: string;
   createdAt: string;
 }
 
@@ -75,6 +179,10 @@ export interface Coupon {
   discountPercent: number;
   minTotal: number;
   firstBookingOnly?: boolean;
+  // الحقول الاختيارية للتخزين المؤقت — كوبونات المنصة الثابتة لا تستخدمها.
+  isActive?: boolean;
+  maxUses?: number;
+  usedCount?: number;
 }
 
 export interface LoyaltyCoupon {
@@ -103,6 +211,28 @@ export interface Address {
   city: string;
   details: string;
   isDefault: boolean;
+  // العنوان العراقي المُهيكَل: قضاء/حيّ/شارع/زقاق + علامة دالة.
+  district?: string;
+  street?: string;
+  alley?: string;
+  landmark?: string;
+  /** إحداثيات من بحث الخرائط — يختارها العميل لمعاينة أقرب مقدّمي خدمة. */
+  lat?: number;
+  lon?: number;
+}
+
+/**
+ * عطلة رسمية — التاريخ بصيغة `YYYY-MM-DD` والاسم كما يكتبه الإداري.
+ *
+ * لا بذرة هنا عمدًا: عطل العراق مزيجٌ من تواريخ ميلادية ثابتة وأعياد هجرية
+ * تتغيّر برؤية الهلال وقرارات مجلس الوزراء كل سنة. أي قائمة مضمّنة في الكود
+ * تكون تخمينًا لسنة معينة، فتُعطِّل حجزًا في يوم عمل أو تفتح حجزًا في يوم عطلة.
+ * القائمة كلها تُنشأ من لوحة الإدارة وتُخزَّن مع بقية البيانات.
+ */
+export interface Holiday {
+  id: string;
+  date: string;
+  name: string;
 }
 
 /** تذكرة دعم — تُرسل للخادم ولا تبقى على الهاتف فقط (X4). */
@@ -113,7 +243,10 @@ export interface SupportTicketRecord {
   description: string;
   category: string;
   priority: 'low' | 'medium' | 'high';
-  status: 'open' | 'inProgress' | 'resolved';
+  status: 'open' | 'in_progress' | 'resolved' | 'closed';
+  /** رد الدعم كما يقرؤه صاحب التذكرة في تطبيقه. */
+  reply?: string;
+  repliedAt?: string;
   createdAt: string;
 }
 
@@ -135,12 +268,26 @@ export interface ReviewReport {
 
 export interface AppNotification {
   id: string;
+  recipientId?: string;
   userId?: string;
+  creatorId?: string;
   title: string;
   body: string;
   icon: string;
   read: boolean;
   createdAt: string;
+}
+
+/**
+ * الحجز الضامن (escrow) الذي تفتحه الإدارة عند نزاع. حالة المال يجب أن
+ * تبقى بعد إعادة التشغيل: لو ضاعت ظهر الأموال محرّرة وهي ليست كذلك.
+ */
+export interface EscrowHold {
+  bookingId: string;
+  amount: number;
+  status: 'held' | 'released' | 'refunded';
+  heldAt: string;
+  releasedAt?: string;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -160,12 +307,15 @@ interface Snapshot {
   walletTransactions: WalletTransaction[];
   loyalty: Record<string, LoyaltyRecord>;
   loyaltyCoupons: LoyaltyCoupon[];
+  coupons: Coupon[];
   reviews: Review[];
   addresses: Address[];
   notifications: AppNotification[];
   tickets: SupportTicketRecord[];
   blocks: Block[];
   reviewReports: ReviewReport[];
+  escrowHolds: EscrowHold[];
+  holidays: Holiday[];
 }
 
 export let users: User[] = [];
@@ -181,18 +331,32 @@ export let notifications: AppNotification[] = [];
 export let tickets: SupportTicketRecord[] = [];
 export let blocks: Block[] = [];
 export let reviewReports: ReviewReport[] = [];
+export let holidays: Holiday[] = [];
+export const escrowHolds = new Map<string, EscrowHold>();
 
-export const coupons: Coupon[] = [
-  { code: 'SMART50', title: 'خصم النصف', discountPercent: 50, minTotal: 50 },
-  { code: 'SAVE15', title: 'وفّر 15%', discountPercent: 15, minTotal: 30 },
+const COUPON_SEED: Coupon[] = [
+  // 'خصم الترحيب' يُعرض في الشاشة الرئيسية؛ بدون firstBookingOnly يستطيع
+  // نفس العميل أخذ 50% على كل حجز forever — تسريب مال لا عنوان العرض.
   {
-    code: 'MONTHLY10',
+    code: 'SERVI50',
+    title: 'خصم الترحيب',
+    discountPercent: 50,
+    minTotal: 20,
+    firstBookingOnly: true,
+  },
+  { code: 'SERVI15', title: 'وفّر 15%', discountPercent: 15, minTotal: 15 },
+  {
+    code: 'SHAHRI10',
     title: 'باقة الشهر',
     discountPercent: 10,
-    minTotal: 200,
+    minTotal: 120,
     firstBookingOnly: true,
   },
 ];
+
+// كوبونات المنصة تُخزَّن مع بقية البيانات: ما تنشئه الإدارة من /admin/discounts
+// يجب أن يصل فعلاً إلى /offers/apply وإلا بقيت الأكواد بلا أثر.
+export let coupons: Coupon[] = [...COUPON_SEED];
 
 export const MAX_BOOKING_AMOUNT = Number(
   process.env.MAX_BOOKING_AMOUNT ?? 2000,
@@ -207,12 +371,15 @@ function emptySnapshot(): Snapshot {
     walletTransactions: [],
     loyalty: {},
     loyaltyCoupons: [],
+    coupons: [...COUPON_SEED],
     reviews: [],
     addresses: [],
     notifications: [],
     tickets: [],
     blocks: [],
     reviewReports: [],
+    escrowHolds: [],
+    holidays: [],
   };
 }
 
@@ -236,18 +403,29 @@ function applySnapshot(snapshot: Snapshot): void {
   addresses = snapshot.addresses ?? [];
   notifications = snapshot.notifications ?? [];
   loyaltyCoupons = snapshot.loyaltyCoupons ?? [];
+  coupons = snapshot.coupons ?? [...COUPON_SEED];
   tickets = snapshot.tickets ?? [];
   blocks = snapshot.blocks ?? [];
   reviewReports = snapshot.reviewReports ?? [];
+  holidays = snapshot.holidays ?? [];
   loyaltyByUser.clear();
   for (const [userId, record] of Object.entries(snapshot.loyalty ?? {})) {
     loyaltyByUser.set(userId, record);
   }
+  escrowHolds.clear();
+  for (const hold of snapshot.escrowHolds ?? []) {
+    escrowHolds.set(hold.bookingId, hold);
+  }
 }
 
-/** يحفظ كل البيانات على القرص. يُستدعى بعد أي عملية كتابة. */
-export function persist(): void {
-  const snapshot: Snapshot = {
+/** استبدال الكاش من بوست كريت (يُستدعى عند الإقلاع قبل أي طلب). */
+export function applyRemoteSnapshot(snapshot: Record<string, unknown> | null): void {
+  if (snapshot) applySnapshot({ ...emptySnapshot(), ...snapshot } as Snapshot);
+}
+
+/** بناء اللقطة الحالية — تُمرَّر إلى طبقة بوست كريت. */
+function currentSnapshot(): Snapshot {
+  return {
     users,
     workers,
     bookings,
@@ -255,22 +433,21 @@ export function persist(): void {
     walletTransactions,
     loyalty: Object.fromEntries(loyaltyByUser),
     loyaltyCoupons,
+    coupons,
     reviews,
     addresses,
     notifications,
     tickets,
     blocks,
     reviewReports,
+    escrowHolds: [...escrowHolds.values()],
+    holidays,
   };
-  try {
-    fs.mkdirSync(path.dirname(dataFile), { recursive: true });
-    const tmp = `${dataFile}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(snapshot, null, 2), 'utf8');
-    fs.renameSync(tmp, dataFile);
-  } catch (error) {
-    // eslint-disable-next-line no-console
-    console.error('Failed to persist database:', error);
-  }
+}
+
+/** يحفظ كل البيانات (بوست كريت في الإنتاج، ملف JSON في التطوير). */
+export function persist(): void {
+  queuePersist(currentSnapshot);
 }
 
 /** يشغّل بيانات أولية للتطوير المحلي فقط — لا في الإنتاج. */
@@ -301,6 +478,7 @@ function seedDevelopmentData(): void {
       role,
       passwordHash: bcrypt.hashSync(devPassword, 10),
       createdAt: now,
+      sessions: [],
     });
   }
   if (!users.some((u) => u.role === 'admin')) {
@@ -311,6 +489,7 @@ function seedDevelopmentData(): void {
       role: 'admin',
       passwordHash: bcrypt.hashSync(devPassword, 10),
       createdAt: now,
+      sessions: [],
     });
   }
 }
@@ -318,34 +497,36 @@ function seedDevelopmentData(): void {
 function seedWorkers(): void {
   if (workers.length > 0) return;
   // كتالوج العاملات يُدار من لوحة الإدارة؛ لا تقييمات ولا صور مُختلقة.
+  // الأسعار بالدولار وتخضع لمنطق العملة في التطبيق وحده؛ الأرقام أدناه
+  // تعادل ما يدفعه عراقي فعلياً بالساعة (10،500–13،200 د.ع).
   workers = [
     {
       id: 'w_cleaning_1',
       name: 'فريق التنظيف المنزلي',
-      city: 'الرياض',
+      city: 'بغداد - الكرادة',
       category: 'تنظيف منزلي',
       experienceYears: 0,
-      hourlyRate: 25,
+      hourlyRate: 8,
       bio: 'تنظيف شامل للمنزل: غرف، مطبخ، حمّامات.',
       available: true,
     },
     {
       id: 'w_care_1',
       name: 'فريق رعاية الأطفال',
-      city: 'الرياض',
+      city: 'بغداد - المنصور',
       category: 'رعاية أطفال',
       experienceYears: 0,
-      hourlyRate: 30,
+      hourlyRate: 10,
       bio: 'رعاية الأطفال داخل المنزل حسب ساعات متفق عليها.',
       available: true,
     },
     {
       id: 'w_cooking_1',
       name: 'فريق الطبخ المنزلي',
-      city: 'جدة',
+      city: 'البصرة',
       category: 'طبخ منزلي',
       experienceYears: 0,
-      hourlyRate: 28,
+      hourlyRate: 9,
       bio: 'إعداد وجبات منزلية يومية أو أسبوعية.',
       available: true,
     },
@@ -372,6 +553,7 @@ function bootstrap(): void {
       role: 'admin',
       passwordHash: bcrypt.hashSync(adminPassword, 10),
       createdAt: new Date().toISOString(),
+      sessions: [],
     });
     persist();
   }
@@ -409,6 +591,9 @@ export async function createUser(input: {
   email: string;
   password: string;
   role: AppRole;
+  location?: string;
+  phone?: string;
+  referralCode?: string;
 }): Promise<User> {
   const user: User = {
     id: `u_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -417,8 +602,17 @@ export async function createUser(input: {
     role: input.role,
     passwordHash: await bcrypt.hash(input.password, 10),
     createdAt: new Date().toISOString(),
+    sessions: [],
   };
+  if (input.location) user.location = input.location;
+  if (input.phone) user.phone = input.phone;
   users.push(user);
+  if (input.referralCode) {
+    const referredBy = findUserByEmail(input.referralCode);
+    if (referredBy && referredBy.id !== user.id) {
+      void applyReferral(referredBy.id, user.id);
+    }
+  }
   persist();
   return user;
 }
@@ -433,6 +627,9 @@ export async function updateUserPassword(
 
 /** يحذف المستخدم وكل بياناته المرتبطة (متطلب Apple 5.1.1(v)). */
 export function deleteUserData(userId: string): void {
+  const ownedBookingIds = new Set(
+    bookings.filter((b) => b.userId === userId).map((b) => b.id),
+  );
   users = users.filter((u) => u.id !== userId);
   bookings = bookings.filter((b) => b.userId !== userId);
   messages = messages.filter((m) => m.senderId !== userId);
@@ -443,11 +640,88 @@ export function deleteUserData(userId: string): void {
   addresses = addresses.filter((a) => a.userId !== userId);
   notifications = notifications.filter((n) => n.userId !== userId);
   workers = workers.filter((w) => w.userId !== userId);
+  blocks = blocks.filter((b) => b.blockerId !== userId && b.blockedId !== userId);
+  // الحجز الضامن على حجز لم يعد موجوداً يبقى مالاً معلقاً بلا صاحب.
+  for (const id of ownedBookingIds) escrowHolds.delete(id);
   persist();
 }
 
 export function findUserById(id: string): User | undefined {
   return users.find((u) => u.id === id);
+}
+
+/** إلغاء جلسة مستخدم (يُستدعى عند الخروج أو عند محاولة إعادة الاستخدام). */
+export function revokeSessions(userId: string): void {
+  const user = findUserById(userId);
+  if (!user) return;
+  user.sessions = [];
+  persist();
+}
+
+/** جلسة جديدة (تُستدعى عند تسجيل الدخول / التسجيل). */
+export function addSession(userId: string, deviceName: string): string {
+  const user = findUserById(userId);
+  if (!user) return '';
+  const id = makeId('sess');
+  user.sessions.push({ id, deviceName, createdAt: new Date().toISOString() });
+  persist();
+  return id;
+}
+
+/** الجلسات النشطة للمستخدم (لقائمة جهازه). */
+export function getSessions(userId: string) {
+  return (findUserById(userId)?.sessions ?? [])
+    .slice()
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export function deleteSession(userId: string, sessionId: string): void {
+  const user = findUserById(userId);
+  if (!user) return;
+  user.sessions = user.sessions.filter((s) => s.id !== sessionId);
+  persist();
+}
+
+/** فحص كود الإحالة عند التسجيل — يمنح نقاط للعزيف والمُحزّم. */
+export async function applyReferral(
+  referrerId: string,
+  newUserId: string,
+): Promise<{ ok: boolean; points: number; pointsToFriend: number }> {
+  const referrer = findUserById(referrerId);
+  const newUser = findUserById(newUserId);
+  if (!referrer || !newUser) {
+    return { ok: false, points: 0, pointsToFriend: 0 };
+  }
+  const record = loyaltyByUser.get(referrerId) ?? { points: 0, history: [] };
+  if (!record.history.some((h) => h.title === 'إحالة صديق')) {
+    record.points += 100;
+    record.history.unshift({
+      title: 'إحالة صديق',
+      points: 100,
+      at: new Date().toISOString(),
+    });
+    const newRecord =
+      loyaltyByUser.get(newUserId) ?? { points: 0, history: [] };
+    newRecord.points += 100;
+    newRecord.history.unshift({
+      title: 'مكافأة إحالة',
+      points: 100,
+      at: new Date().toISOString(),
+    });
+    loyaltyByUser.set(newUserId, newRecord);
+    loyaltyByUser.set(referrerId, record);
+    persist();
+    return {
+      ok: true,
+      points: newRecord.points,
+      pointsToFriend: record.points,
+    };
+  }
+  return {
+    ok: true,
+    points: loyaltyByUser.get(newUserId)?.points ?? 0,
+    pointsToFriend: record.points,
+  };
 }
 
 export function findUserByEmail(email: string): User | undefined {

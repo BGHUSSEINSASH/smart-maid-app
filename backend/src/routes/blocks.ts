@@ -15,19 +15,28 @@ const blockSchema = z.object({ userId: z.string().min(1) });
 router.get('/', requireAuth, (req: AuthedRequest, res) => {
   const mine = blocks
     .filter((b) => b.blockerId === req.user!.id)
-    .map((b) => ({ userId: b.blockedId, createdAt: b.createdAt }));
+    .map((b) => {
+      // الاسم مطلوب في واجهة «من حظرته؟» — بلاّه يظهر المعرّف الخام.
+      const blocked = findUserById(b.blockedId);
+      return {
+        userId: b.blockedId,
+        name: blocked?.name ?? 'حساب محذوف',
+        role: blocked?.role ?? 'customer',
+        createdAt: b.createdAt,
+      };
+    });
   res.json({ blocked: mine });
 });
 
 router.post('/', requireAuth, (req: AuthedRequest, res) => {
   const parsed = blockSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ message: 'Invalid payload' });
+    res.status(400).json({ message: 'بيانات غير صحيحة' });
     return;
   }
   const target = findUserById(parsed.data.userId);
   if (!target) {
-    res.status(404).json({ message: 'User not found' });
+    res.status(404).json({ message: 'المستخدم غير موجود' });
     return;
   }
   if (target.id === req.user!.id) {

@@ -9,7 +9,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appName => 'Smart Maid';
+  String get appName => 'Servi';
 
   @override
   String get tabHome => 'Home';

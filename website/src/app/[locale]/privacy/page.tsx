@@ -3,7 +3,7 @@ import Footer from "../../../components/layout/Footer";
 import LegalContent from "../../../components/sections/LegalContent";
 
 export const metadata = {
-  title: "سياسة الخصوصية | Privacy Policy — شغّالتي",
+  title: "سياسة الخصوصية | Privacy Policy — Servi",
   description: "كيف نجمع بياناتك ونستخدمها ونحذفها.",
 };
 

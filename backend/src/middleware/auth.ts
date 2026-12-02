@@ -6,16 +6,22 @@ export interface AuthedRequest extends Request {
   user?: User;
 }
 
-export function signToken(user: Pick<User, 'id' | 'role'>): string {
+export function signToken(
+  user: Pick<User, 'id' | 'role'>,
+  sessionId?: string,
+): string {
   const secret = process.env.JWT_SECRET;
   if (!secret) {
     throw new Error(
       'JWT_SECRET is not set — refusing to issue an insecure token.',
     );
   }
-  return jwt.sign({ sub: user.id, role: user.role }, secret, {
-    expiresIn: '7d',
-  });
+  const payload: { sub: string; role: string; sid?: string } = {
+    sub: user.id,
+    role: user.role,
+  };
+  if (sessionId) payload.sid = sessionId;
+  return jwt.sign(payload, secret, { expiresIn: '7d' });
 }
 
 export function resolveTokenUser(token?: string): User | undefined {
@@ -47,7 +53,7 @@ export function requireAuth(
   const user = resolveTokenUser(tokenFromRequest(req));
 
   if (!user) {
-    res.status(401).json({ message: 'Unauthorized' });
+    res.status(401).json({ message: 'انتهت الجلسة — سجّل الدخول من جديد' });
     return;
   }
   if (user.suspended) {
@@ -65,11 +71,11 @@ export function requireAuth(
 export function requireRole(...roles: AppRole[]) {
   return (req: AuthedRequest, res: Response, next: NextFunction): void => {
     if (!req.user) {
-      res.status(401).json({ message: 'Unauthorized' });
+      res.status(401).json({ message: 'انتهت الجلسة — سجّل الدخول من جديد' });
       return;
     }
     if (roles.length > 0 && !roles.includes(req.user.role)) {
-      res.status(403).json({ message: 'Forbidden' });
+      res.status(403).json({ message: 'لا تملك صلاحية لهذا الإجراء' });
       return;
     }
     next();
@@ -91,7 +97,9 @@ export function rateLimitLogin(
     (t) => now - t < WINDOW_MS,
   );
   if (attempts.length >= MAX_ATTEMPTS) {
-    res.status(429).json({ message: 'Too many attempts, try later' });
+    res.status(429).json({
+      message: 'محاولات دخول كثيرة؛ أعد المحاولة بعد قليل',
+    });
     return;
   }
   attempts.push(now);

@@ -6,7 +6,7 @@ import '../data/models.dart';
 import '../features/auth/data/auth_service.dart';
 import 'achievements_provider.dart';
 import 'address_provider.dart';
-import 'audit_log_provider.dart';
+import 'block_provider.dart';
 import 'booking_provider.dart';
 import 'chat_provider.dart';
 import 'favorites_provider.dart';
@@ -24,17 +24,30 @@ class AuthState {
   final AppUser? user;
   final bool isLoading;
   final String? error;
-
-  const AuthState({this.user, this.isLoading = false, this.error});
-
+  final String? otpRequiredEmail;
+  /// رسالة تُعرض بجانب الإنجاز (مثل كود إحالة مرفوض) — غير ممنوعة عن الدخول.
+  final String? notice;
+  const AuthState({
+    this.user,
+    this.isLoading = false,
+    this.error,
+    this.otpRequiredEmail,
+    this.notice,
+  });
   bool get isLoggedIn => user != null;
-
-  AuthState copyWith({AppUser? user, bool? isLoading, String? error}) =>
-      AuthState(
-        user: user ?? this.user,
-        isLoading: isLoading ?? this.isLoading,
-        error: error,
-      );
+  AuthState copyWith({
+    AppUser? user,
+    bool? isLoading,
+    String? error,
+    String? otpRequiredEmail,
+    String? notice,
+  }) => AuthState(
+      user: user ?? this.user,
+      isLoading: isLoading ?? this.isLoading,
+      error: error,
+      otpRequiredEmail: otpRequiredEmail ?? this.otpRequiredEmail,
+      notice: notice,
+    );
 }
 
 final authServiceProvider = Provider<AuthService>((ref) => ApiAuthService());
@@ -61,6 +74,14 @@ class AuthNotifier extends StateNotifier<AuthState> {
           ApiClient.setToken(null);
           return;
         }
+        if (e.isSuspended) {
+          // الحساب موقوف: الجلسة صالحة لكن إبقاءها يعني الرفض في كل
+          // تشغيل، والسبب يجب أن يصل المستخدم لا أن يبقى في الخادم.
+          await SessionStore.clear();
+          ApiClient.setToken(null);
+          state = AuthState(error: e.message);
+          return;
+        }
         // فشل شبكة: نُبقي الجلسة المحفوظة ونعرض بيانات المستخدم المخزّنة.
       }
       state = AuthState(user: user);
@@ -77,8 +98,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
       selectedAddressIdProvider,
       selectedAddressProvider,
       loyaltyProvider,
+      referralProvider,
       walletProvider,
       chatProvider,
+      blockProvider,
       notificationsProvider,
       myBookingsProvider,
       achievementsProvider,
@@ -106,6 +129,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     required String email,
     required String password,
     required AppRole role,
+    String phone = '',
     String referralCode = '',
   }) async {
     state = state.copyWith(isLoading: true, error: null);
@@ -114,6 +138,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       email: email,
       password: password,
       role: role,
+      phone: phone,
       referralCode: referralCode,
     );
     return _apply(res);
@@ -123,13 +148,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
     if (res.ok) {
       ApiClient.setToken(res.token);
       await SessionStore.saveUser(res.user!, token: res.token);
+      // جلسة جديدة: بيانات الحساب السابق تُحذف من الجهاز قبل أن تُبطل
+      // المزوّدات، وإلا أعاد كل متحكّم بناء نفسه من كاش صاحبه القديم.
+      await LocalStore.clearUserData();
       // جلسة جديدة: كل حالات المستخدم السابق تُصفَّر قبل العرض (X7).
       _resetUserState();
-      state = AuthState(user: res.user);
-      _audit(AuditAction.sessionLogin,
-          'دخول ${res.user!.name} (${res.user!.role.arabicLabel})',
-          userId: res.user!.id);
+      state = AuthState(user: res.user, notice: res.notice);
       return true;
+    }
+    if (res.otpRequiredEmail != null) {
+      state = state.copyWith(
+        isLoading: false,
+        otpRequiredEmail: res.otpRequiredEmail,
+      );
+      return false;
     }
     state = state.copyWith(
       isLoading: false,
@@ -138,10 +170,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
     return false;
   }
 
-  void _audit(AuditAction action, String desc, {String? userId}) {
-    try {
-      _ref.read(auditLogProvider.notifier).log(action, desc, userId: userId);
-    } catch (_) {}
+  Future<bool> loginWithOtp(String email, String code) async {
+    state = state.copyWith(isLoading: true, otpRequiredEmail: null);
+    final res = await _service.verifyOtp(email, code);
+    return _apply(res);
   }
 
   Future<void> updateProfile(AppUser user) async {
@@ -167,10 +199,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> logout() async {
-    final u = state.user;
-    if (u != null) {
-      _audit(AuditAction.sessionLogout, 'خروج ${u.name}', userId: u.id);
-    }
     ApiClient.setToken(null);
     await SessionStore.clear();
     // لا يرى المستخدم التالي بيانات المستخدم السابق.

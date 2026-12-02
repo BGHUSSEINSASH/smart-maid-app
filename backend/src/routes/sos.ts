@@ -19,7 +19,11 @@ router.post('/', requireAuth, (_req, res) => {
     });
     return;
   }
-  res.status(501).json({ message: 'Not implemented' });
+  // حتى مع قناة مفعّلة لا يوجد إرسال فعلي بعد: لا يجوز أي ردّ 2xx يوحي بالاستلام.
+  res.status(503).json({
+    code: 'sos_unavailable',
+    message: 'تنبيه الطوارئ غير متاح. اتصل برقم الطوارئ في بلدك.',
+  });
 });
 
 export default router;

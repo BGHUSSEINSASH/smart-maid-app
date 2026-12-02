@@ -31,9 +31,7 @@ class RemindersNotifier extends StateNotifier<List<Reminder>> {
         _fireNotification(b.id, b.workerName, b.timeSlot);
         done.add(b.id);
         changed = true;
-        state = state
-            .where((r) => r.bookingId != b.id)
-            .toList();
+        state = state.where((r) => r.bookingId != b.id).toList();
       } else if (diff.inMinutes > 60 && diff.inHours <= 24) {
         final queued = state.any((r) => r.bookingId == b.id);
         if (!queued) {
@@ -50,9 +48,7 @@ class RemindersNotifier extends StateNotifier<List<Reminder>> {
 
     for (final r in List<Reminder>.from(state)) {
       if (DateTime.now().isAfter(r.fireAt)) {
-        final target = bookings
-            .where((b) => b.id == r.bookingId)
-            .firstOrNull;
+        final target = bookings.where((b) => b.id == r.bookingId).firstOrNull;
         _fireNotification(
           r.bookingId,
           target?.workerName ?? 'العاملة',
@@ -69,8 +65,8 @@ class RemindersNotifier extends StateNotifier<List<Reminder>> {
 
   void _fireNotification(String bookingId, String workerName, String slot) {
     NotificationsBus.add(
-      title: 'تذكير بموعدك ⏰',
-      icon: '⏰',
+      title: 'تذكير بموعدك',
+      icon: 'alarm',
       body: 'حجزك مع $workerName بعد أقل من ساعة ($slot). جهّز المنزل!',
     );
   }

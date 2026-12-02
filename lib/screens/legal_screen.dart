@@ -3,14 +3,15 @@ import '../core/theme/app_theme.dart';
 
 /// سياسة الخصوصية والشروط داخل التطبيق.
 /// النسخة الكاملة المنشورة علناً على موقع المنصة.
-const String privacyPolicyUrl = 'https://smartmaid-website.vercel.app/ar/privacy';
+const String privacyPolicyUrl =
+    'https://smartmaid-website.vercel.app/ar/privacy';
 const String termsUrl = 'https://smartmaid-website.vercel.app/ar/terms';
-const String supportEmail = 'support@shaghalti.app';
+const String supportEmail = 'support@servi.app';
 
 const _privacy = <(String, String)>[
   (
     'من نحن',
-    'شغّالتي تقدّم خدمة حجز خدمات منزلية عبر تطبيق الهاتف. للتواصل بشأن '
+    'Servi تقدّم خدمة حجز خدمات منزلية عبر تطبيق الهاتف. للتواصل بشأن '
         'الخصوصية أو حذف الحساب: $supportEmail.',
   ),
   (
@@ -82,10 +83,7 @@ const _terms = <(String, String)>[
     'المنصة ليست طرفاً في العقد بين العميل ومقدّم الخدمة، ومسؤوليتها محدودة '
         'بالقيمة المدفوعة للمنصة عن الحجز المعني.',
   ),
-  (
-    'القانون الواجب التطبيق',
-    'تخضع هذه الشروط لأنظمة المملكة العربية السعودية.',
-  ),
+  ('القانون الواجب التطبيق', 'تخضع هذه الشروط لقوانين جمهورية العراق.'),
 ];
 
 class LegalScreen extends StatelessWidget {
@@ -103,13 +101,19 @@ class LegalScreen extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         children: [
           for (final section in sections) ...[
-            Text(section.$1,
-                style: const TextStyle(
-                    fontSize: 15, fontWeight: FontWeight.w800)),
+            Text(
+              section.$1,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+            ),
             const SizedBox(height: 6),
-            Text(section.$2,
-                style: const TextStyle(
-                    fontSize: 13.5, height: 1.8, color: AppColors.muted)),
+            Text(
+              section.$2,
+              style: const TextStyle(
+                fontSize: 13.5,
+                height: 1.8,
+                color: AppColors.muted,
+              ),
+            ),
             const SizedBox(height: 18),
           ],
         ],

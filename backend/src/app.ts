@@ -24,7 +24,10 @@ import adminRoutes from './routes/admin';
 import platformRoutes from './routes/platform';
 import supportRoutes from './routes/support';
 import blocksRoutes from './routes/blocks';
+import holidaysRoutes from './routes/holidays';
+import nearbyRoutes from './routes/nearby';
 import { suspendedMiddleware } from './middleware/suspended';
+import { flushWrites } from './db';
 
 const allowedOrigins = (
   process.env.ALLOWED_ORIGINS ??
@@ -99,6 +102,13 @@ export function createServer(): express.Express {
   // ── Suspended Account Middleware (بعد JSON parsing)
   app.use(suspendedMiddleware);
 
+  // ضمان وصول أي كتابة إلى بوست كريت قبل إرسال الرد للعميل —
+  // حساب المراجع يبقى بعد إعادة تشغيل الخادم (متطلب المتجر).
+  app.use(async (_req, _res, next) => {
+    await flushWrites();
+    next();
+  });
+
   app.use('/api/v1/auth', authRoutes);
   app.use('/api/v1/workers', workerRoutes);
   app.use('/api/v1/bookings', bookingRoutes);
@@ -123,6 +133,8 @@ export function createServer(): express.Express {
   app.use('/api/v1/platform', platformRoutes);
   app.use('/api/v1/support', supportRoutes);
   app.use('/api/v1/blocks', blocksRoutes);
+  app.use('/api/v1/holidays', holidaysRoutes);
+  app.use('/api/v1/nearby', nearbyRoutes);
 
   return app;
 }

@@ -1,8 +1,8 @@
 import { getRequestConfig } from 'next-intl/server';
+
+// النصوص مكتوبة داخل المكوّنات مباشرة (ثنائية اللغة)، ولا يوجد أي
+// استخدام لـ useTranslations — لذلك يبقى الكتالوج فارغاً عمداً.
 export default getRequestConfig(async ({ requestLocale }) => {
   const locale = (await requestLocale) ?? 'ar';
-  const messages = locale === 'en'
-    ? (await import('../../messages/en.json')).default
-    : (await import('../../messages/ar.json')).default;
-  return { locale, messages };
+  return { locale, messages: {} };
 });

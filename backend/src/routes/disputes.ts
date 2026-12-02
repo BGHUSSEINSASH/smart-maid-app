@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { requireAuth, requireRole, type AuthedRequest } from '../middleware/auth';
 import { bookings, makeId, notifications, persist } from '../store';
 
+import { logAudit } from './audit';
+
 const router = Router();
 
 export interface Dispute {
@@ -65,6 +67,20 @@ const statusSchema = z.object({
   status: z.enum(['open', 'reviewing', 'resolved']),
 });
 
+/** عربية الحالة في الإشعار — مفتاح الخادم لا يظهر للمستخدم. */
+function disputeStatusLabelAr(status: string): string {
+  switch (status) {
+    case 'open':
+      return 'مفتوح';
+    case 'reviewing':
+      return 'قيد المراجعة';
+    case 'resolved':
+      return 'محلّ';
+    default:
+      return status;
+  }
+}
+
 /** تغيير حالة النزاع — إدارة فقط. */
 router.post(
   '/:id/status',
@@ -86,12 +102,13 @@ router.post(
       id: makeId('n'),
       userId: dispute.userId,
       title: 'تحديث النزاع',
-      body: `حالة نزاعك الآن: ${parsed.data.status}`,
-      icon: '⚖️',
+      body: `حالة نزاعك الآن: ${disputeStatusLabelAr(parsed.data.status)}`,
+      icon: 'dispute',
       read: false,
       createdAt: new Date().toISOString(),
     });
     persist();
+    logAudit('ticket', `تحديث حالة نزاع ${dispute.id} إلى ${parsed.data.status}`, req.user?.id);
     res.json({ ok: true, dispute });
   },
 );

@@ -56,11 +56,19 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
       SettingsPersistence.kNotif,
       fallback: true,
     );
-    final system =
-        await SettingsPersistence.loadBool(SettingsPersistence.kSystem);
-    final textScale = await SettingsPersistence.loadDouble('sm.settings.textScale', fallback: 1.0);
-    final highContrast = await SettingsPersistence.loadBool('sm.settings.highContrast');
-    final reduceMotion = await SettingsPersistence.loadBool('sm.settings.reduceMotion');
+    final system = await SettingsPersistence.loadBool(
+      SettingsPersistence.kSystem,
+    );
+    final textScale = await SettingsPersistence.loadDouble(
+      'sm.settings.textScale',
+      fallback: 1.0,
+    );
+    final highContrast = await SettingsPersistence.loadBool(
+      'sm.settings.highContrast',
+    );
+    final reduceMotion = await SettingsPersistence.loadBool(
+      'sm.settings.reduceMotion',
+    );
     if (!mounted) return;
     state = state.copyWith(
       darkMode: dark,
@@ -82,7 +90,9 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   void useSystemTheme() {
     state = state.copyWith(followSystem: !state.followSystem);
     SettingsPersistence.saveBool(
-        SettingsPersistence.kSystem, state.followSystem);
+      SettingsPersistence.kSystem,
+      state.followSystem,
+    );
   }
 
   void setLanguage(String lang) {
@@ -105,12 +115,18 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
 
   void toggleHighContrast() {
     state = state.copyWith(highContrast: !state.highContrast);
-    SettingsPersistence.saveBool('sm.settings.highContrast', state.highContrast);
+    SettingsPersistence.saveBool(
+      'sm.settings.highContrast',
+      state.highContrast,
+    );
   }
 
   void toggleReduceMotion() {
     state = state.copyWith(reduceMotion: !state.reduceMotion);
-    SettingsPersistence.saveBool('sm.settings.reduceMotion', state.reduceMotion);
+    SettingsPersistence.saveBool(
+      'sm.settings.reduceMotion',
+      state.reduceMotion,
+    );
   }
 }
 

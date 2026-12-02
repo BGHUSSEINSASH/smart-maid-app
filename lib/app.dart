@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/router/app_router.dart';
+import 'core/theme/app_scroll_behavior.dart';
 import 'core/theme/app_theme.dart';
 import 'data/catalog.dart';
 import 'features/auth/presentation/app_lock_screen.dart';
@@ -11,21 +12,19 @@ import 'providers/booking_provider.dart';
 import 'providers/security_provider.dart';
 import 'providers/settings_provider.dart';
 
-class SmartMaidApp extends ConsumerStatefulWidget {
-  const SmartMaidApp({super.key});
+class ServiApp extends ConsumerStatefulWidget {
+  const ServiApp({super.key});
 
   @override
-  ConsumerState<SmartMaidApp> createState() => _SmartMaidAppState();
+  ConsumerState<ServiApp> createState() => _ServiAppState();
 }
 
-class _SmartMaidAppState extends ConsumerState<SmartMaidApp> {
+class _ServiAppState extends ConsumerState<ServiApp> {
   late final routerConfig = buildRouter(
     () => ref.read(authProvider).isLoggedIn,
     currentRole: () => ref.read(authProvider).user?.role,
-    bookingById: (id) => ref
-        .read(myBookingsProvider)
-        .where((b) => b.id == id)
-        .firstOrNull,
+    bookingById: (id) =>
+        ref.read(myBookingsProvider).where((b) => b.id == id).firstOrNull,
   );
 
   @override
@@ -33,9 +32,12 @@ class _SmartMaidAppState extends ConsumerState<SmartMaidApp> {
     final settings = ref.watch(settingsProvider);
 
     return MaterialApp.router(
-      title: 'شغالتي',
+      title: 'Servi',
       debugShowCheckedModeBanner: false,
       routerConfig: routerConfig,
+      // السحب للتحديث يجب أن يعمل حتى في قائمة قصيرة لا تملأ الشاشة؛ الآلية
+      // واحدة في سلوك التمرير العام بدل تكرار فيزياء يدوية في كل قائمة.
+      scrollBehavior: const AppScrollBehavior(),
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: settings.followSystem
@@ -55,11 +57,14 @@ class _SmartMaidAppState extends ConsumerState<SmartMaidApp> {
         final loggedIn = ref.watch(authProvider).isLoggedIn;
         // بوابة القفل: تظهر فوق كل شيء عند تفعيل القفل ووجود جلسة.
         final showLock = loggedIn && security.mustUnlock;
-        // حجم الخط في الإعدادات يُضاف إلى حجم النظام بدل استبداله.
+        // حجم الخط في الإعدادات يُضرب في حجم النظام لا يستبدله، لكن الناتج
+        // يُحصر: نظامٌ على ٢٠٠٪ وإعدادٌ على ١٨٠٪ يعطيان ٣٦٠٪ — تخطيط لا
+        // تحتمله شاشة، والحد الأعلى يبقي التكبير مفيدًا لا مُعطِّلاً.
         final systemScale = MediaQuery.textScalerOf(context).scale(1);
+        final combined = (systemScale * settings.textScale).clamp(0.85, 2.0);
         return MediaQuery(
           data: MediaQuery.of(context).copyWith(
-            textScaler: TextScaler.linear(systemScale * settings.textScale),
+            textScaler: TextScaler.linear(combined),
             // إعدادات إمكانية الوصول — تؤثر app-wide عبر MediaQuery:
             // highContrast يُعلم Flutter برفع التباين في الويدجت المدعومة.
             // disableAnimations يوقف الرسوم المتحركة (تقليل الحركة).
@@ -68,8 +73,7 @@ class _SmartMaidAppState extends ConsumerState<SmartMaidApp> {
           ),
           child: showLock
               ? AppLockScreen(
-                  onDone: () =>
-                      ref.read(securityProvider.notifier).unlock(),
+                  onDone: () => ref.read(securityProvider.notifier).unlock(),
                   onForgot: () => ref.read(authProvider.notifier).logout(),
                 )
               : child!,

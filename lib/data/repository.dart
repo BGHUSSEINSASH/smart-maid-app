@@ -24,11 +24,9 @@ class TrustRepository {
   /// يرمي [ApiException] بالرسالة المناسبة إن لم يكن متاحاً.
   static Future<String> askAi(String message) async {
     await _auth();
-    final res = await ApiClient.post(
-      '/ai/chat',
-      {'message': message},
-      timeout: const Duration(seconds: 25),
-    );
+    final res = await ApiClient.post('/ai/chat', {
+      'message': message,
+    }, timeout: const Duration(seconds: 25));
     final reply = res['reply']?.toString();
     if (reply == null || reply.trim().isEmpty) {
       throw const ApiException('لا يوجد رد من المساعد حالياً');
@@ -53,6 +51,18 @@ class TrustRepository {
     });
   }
 
+  /// GET /disputes — the server already scopes the list to the signed-in
+  /// user (admins see every dispute), so no filtering happens here.
+  static Future<List<DisputeRecord>> myDisputes() async {
+    await _auth();
+    final res = await ApiClient.get('/disputes');
+    final list = (res['disputes'] as List?) ?? const [];
+    return list
+        .whereType<Map<String, dynamic>>()
+        .map(DisputeRecord.fromJson)
+        .toList();
+  }
+
   // ---------- SOS ----------
 
   /// تنبيه الطوارئ. الخادم هو مصدر الحقيقة: إن لم تكن قناة الاستقبال مفعّلة
@@ -68,7 +78,9 @@ class TrustRepository {
         'location': location,
         'message': message,
       });
-      return SosResult(res['message']?.toString() ?? 'تم إرسال التنبيه');
+      return SosResult(
+        res['message']?.toString() ?? 'لا تأكيد من الخادم باستلام التنبيه.',
+      );
     } on ApiException catch (e) {
       return SosResult(e.message);
     }
@@ -78,6 +90,37 @@ class TrustRepository {
     final token = await SessionStore.loadToken();
     if (token != null) ApiClient.setToken(token);
   }
+}
+
+class DisputeRecord {
+  final String id;
+  final String bookingId;
+  final String category;
+  final String subject;
+  final String detail;
+  final String status;
+  final DateTime createdAt;
+
+  const DisputeRecord({
+    required this.id,
+    required this.bookingId,
+    required this.category,
+    required this.subject,
+    required this.detail,
+    required this.status,
+    required this.createdAt,
+  });
+
+  factory DisputeRecord.fromJson(Map<String, dynamic> j) => DisputeRecord(
+    id: j['id']?.toString() ?? '',
+    bookingId: j['bookingId']?.toString() ?? '',
+    category: j['category']?.toString() ?? '',
+    subject: j['subject']?.toString() ?? '',
+    detail: j['detail']?.toString() ?? '',
+    status: j['status']?.toString() ?? 'open',
+    createdAt:
+        DateTime.tryParse(j['createdAt']?.toString() ?? '') ?? DateTime.now(),
+  );
 }
 
 class SosResult {
@@ -109,5 +152,46 @@ class SettlementRecord {
     netPayout: (j['netPayout'] as num?)?.toDouble() ?? 0,
     bookingsCount: (j['bookingsCount'] as num?)?.toInt() ?? 0,
     settled: j['settled'] == true,
+  );
+}
+
+/// سجل التدقيق على الخادم — للمسؤول فقط، والخادم يرفض أي دور آخر.
+class AuditRepository {
+  AuditRepository._();
+
+  static Future<List<AuditServerEntry>> entries({int limit = 100}) async {
+    final token = await SessionStore.loadToken();
+    if (token != null) ApiClient.setToken(token);
+    final res = await ApiClient.get('/audit?limit=$limit');
+    final list = (res['entries'] as List?) ?? const [];
+    return list
+        .whereType<Map<String, dynamic>>()
+        .map(AuditServerEntry.fromJson)
+        .toList();
+  }
+}
+
+class AuditServerEntry {
+  final String id;
+  final String action;
+  final String description;
+  final String? userId;
+  final DateTime timestamp;
+
+  const AuditServerEntry({
+    required this.id,
+    required this.action,
+    required this.description,
+    this.userId,
+    required this.timestamp,
+  });
+
+  factory AuditServerEntry.fromJson(Map<String, dynamic> j) => AuditServerEntry(
+    id: j['id']?.toString() ?? '',
+    action: j['action']?.toString() ?? '',
+    description: j['description']?.toString() ?? '',
+    userId: j['userId']?.toString(),
+    timestamp:
+        DateTime.tryParse(j['timestamp']?.toString() ?? '') ?? DateTime.now(),
   );
 }

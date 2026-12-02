@@ -87,7 +87,8 @@ class AdaptiveHeader extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: padding.copyWith(
-          top: padding.top + MediaQuery.of(context).padding.top),
+        top: padding.top + MediaQuery.of(context).padding.top,
+      ),
       decoration: BoxDecoration(gradient: context.headerGradient),
       child: child,
     );

@@ -1,5 +1,20 @@
 import 'package:flutter/material.dart';
 
+import '../nav/shared_axis.dart';
+
+/// حركة واحدة لكل مسار: صفحات الراوتر أو `Navigator` مباشرًا. إبقاؤها داخل
+/// الثيم يعني أن شاشة تضيفها لاحقًا لا تحتاج أن تذكرها.
+const PageTransitionsTheme _sharedAxisPages = PageTransitionsTheme(
+  builders: {
+    TargetPlatform.android: SharedAxisTransitions(),
+    TargetPlatform.fuchsia: SharedAxisTransitions(),
+    TargetPlatform.iOS: SharedAxisTransitions(),
+    TargetPlatform.linux: SharedAxisTransitions(),
+    TargetPlatform.macOS: SharedAxisTransitions(),
+    TargetPlatform.windows: SharedAxisTransitions(),
+  },
+);
+
 class AppColors {
   static const Color primary = Color(0xFF4F46E5);
   static const Color primaryDark = Color(0xFF4338CA);
@@ -100,6 +115,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
+      pageTransitionsTheme: _sharedAxisPages,
       fontFamily: 'Cairo',
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.backgroundLight,
@@ -194,6 +210,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
+      pageTransitionsTheme: _sharedAxisPages,
       fontFamily: 'Cairo',
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.backgroundDark,
@@ -272,4 +289,3 @@ class AppTheme {
     );
   }
 }
-

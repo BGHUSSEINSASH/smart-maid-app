@@ -36,9 +36,7 @@ class ProCard extends StatelessWidget {
       child: Container(
         padding: padding ?? const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: gradient == null
-              ? (backgroundColor ?? context.surface)
-              : null,
+          color: gradient == null ? (backgroundColor ?? context.surface) : null,
           gradient: gradient,
           borderRadius: radius,
           border: border ?? Border.all(color: AppColors.stroke, width: 1),
@@ -103,85 +101,12 @@ class _SkeletonLoaderState extends State<SkeletonLoader>
       child: Container(
         width: widget.width,
         height: widget.height,
-          decoration: BoxDecoration(
-            shape: widget.isCircle ? BoxShape.circle : BoxShape.rectangle,
-            borderRadius: widget.isCircle
-                ? null
-                : (widget.borderRadius ?? BorderRadius.circular(8)),
-            color: context.isDark
-                ? Colors.white10
-                : AppColors.surfaceSoft,
-          ),
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────
-// Empty State Component
-// ─────────────────────────────────────────────────────────────────
-class EmptyState extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final Color iconColor;
-  final VoidCallback? onAction;
-  final String? actionLabel;
-  final double iconSize;
-
-  const EmptyState({
-    super.key,
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    this.iconColor = AppColors.primary,
-    this.onAction,
-    this.actionLabel,
-    this.iconSize = 80,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: iconSize + 20,
-              height: iconSize + 20,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: iconColor.withAlpha(25),
-              ),
-              child: Icon(icon, size: iconSize, color: iconColor),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: context.ink,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                color: context.mutedText,
-                height: 1.5,
-              ),
-            ),
-            if (onAction != null && actionLabel != null) ...[
-              const SizedBox(height: 24),
-              ElevatedButton(onPressed: onAction, child: Text(actionLabel!)),
-            ],
-          ],
+        decoration: BoxDecoration(
+          shape: widget.isCircle ? BoxShape.circle : BoxShape.rectangle,
+          borderRadius: widget.isCircle
+              ? null
+              : (widget.borderRadius ?? BorderRadius.circular(8)),
+          color: context.isDark ? Colors.white10 : AppColors.surfaceSoft,
         ),
       ),
     );

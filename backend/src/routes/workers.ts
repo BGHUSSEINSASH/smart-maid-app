@@ -1,6 +1,10 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import {
+  CITIES,
+  DEFAULT_CITY,
+  cityIn,
+  normalizeCity,
   persist,
   reviews,
   workerRating,
@@ -33,9 +37,16 @@ function publicWorker(worker: Worker) {
 router.get('/search', (req, res) => {
   const q = String(req.query.q ?? '').trim().toLowerCase();
   const city = String(req.query.city ?? '').trim();
+  // `بغداد` يجب أن يمر على `بغداد - الكرادة`؛ المساواة الحرفية كانت
+  // تُسقط كل نتيجة مكتوبة مع الحي، وهو ما يفعله التطبيق نفسه.
+  const needle = normalizeCity(city);
   const list = workers
     .filter((w) => w.available)
-    .filter((w) => (city ? w.city === city : true))
+    .filter((w) =>
+      needle
+        ? normalizeCity(w.city).includes(needle) || cityIn(w.city) === city
+        : true,
+    )
     .filter((w) =>
       q
         ? `${w.name} ${w.category} ${w.bio} ${w.city}`.toLowerCase().includes(q)
@@ -46,7 +57,9 @@ router.get('/search', (req, res) => {
 });
 
 router.get('/cities', (_req, res) => {
-  res.json({ cities: [...new Set(workers.map((w) => w.city))] });
+  // المرجع الثابت نفسه الذي يعرضه التطبيق في فلتر المدن، لا ما تبقّى
+  // من سجلات العاملات — وإلا اختفت المدن الفارغة من القائمة.
+  res.json({ cities: [...CITIES] });
 });
 
 router.get('/me', requireAuth, requireRole('worker'), (req: AuthedRequest, res) => {
@@ -81,7 +94,7 @@ const profileSchema = z.object({
 router.patch('/me', requireAuth, requireRole('worker'), (req: AuthedRequest, res) => {
   const parsed = profileSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ message: 'Invalid payload' });
+    res.status(400).json({ message: 'بيانات غير صحيحة' });
     return;
   }
   let profile = workers.find((w) => w.userId === req.user!.id);
@@ -116,7 +129,7 @@ router.patch(
   (req: AuthedRequest, res) => {
     const parsed = leaveSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ message: 'Invalid payload' });
+      res.status(400).json({ message: 'بيانات غير صحيحة' });
       return;
     }
     let profile = workers.find((w) => w.userId === req.user!.id);
@@ -145,7 +158,7 @@ router.patch(
 router.get('/:id', (req, res) => {
   const worker = workers.find((w) => w.id === req.params.id);
   if (!worker) {
-    res.status(404).json({ message: 'Worker not found' });
+    res.status(404).json({ message: 'العاملة غير موجودة' });
     return;
   }
   res.json({

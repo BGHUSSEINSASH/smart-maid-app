@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../nav/shared_axis.dart';
 import '../../data/catalog.dart';
 import '../../data/models.dart';
 import '../../screens/booking_screen.dart';
+import '../../screens/address_screen.dart';
+import '../../screens/catalog_screen.dart';
 import '../../screens/chat_list_screen.dart';
+import '../../screens/edit_profile_screen.dart';
 import '../../screens/faq_screen.dart';
 import '../../screens/favorites_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
@@ -12,6 +16,11 @@ import '../../features/auth/presentation/security_settings_screen.dart';
 import '../../screens/loyalty_screen.dart';
 import '../../screens/main_shell.dart';
 import '../../screens/my_bookings_screen.dart';
+import '../../screens/blocked_users_screen.dart';
+import '../../screens/my_disputes_screen.dart';
+import '../../screens/notifications_screen.dart';
+import '../../screens/settings_screen.dart';
+import '../../screens/admin_audit_screen.dart';
 import '../../screens/offers_screen.dart';
 import '../../screens/onboarding_screen.dart';
 import '../../screens/payment_screen.dart';
@@ -21,27 +30,38 @@ import '../../screens/splash_screen.dart';
 import '../../screens/wallet_screen.dart';
 import '../../screens/worker_profile_screen.dart';
 import '../../screens/active_booking_screen.dart';
-import '../../screens/completion_screen.dart';
 import '../../screens/compare_screen.dart';
 import '../../screens/tips_screen.dart';
 import '../../screens/support_ticket_screen.dart';
 import '../../screens/accessibility_screen.dart';
 import '../../screens/settlements_screen.dart';
+import '../../screens/statement_screen.dart';
+import '../../screens/kyc_screen.dart';
+import '../../screens/admin_console_screen.dart';
+import '../../screens/articles_screen.dart';
+import '../../screens/article_reader_screen.dart';
+import '../../screens/my_tickets_screen.dart';
 import '../../screens/not_found_screen.dart';
 import '../../screens/legal_screen.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
 /// المسارات المقيّدة بأدوار محددة. أي مسار غير مذكور هنا متاح لكل الأدوار.
+///
+/// `/admin` هو مركز الإدارة بكل أقسامه. أما `/settlements/:month` (الكشف
+/// الشهري) فلا يُقفل هنا بالمسار: الكشف يُحمَّل من `GET /settlements/:month`
+/// والخادم يشترط دور العاملة عليه وترفضه الرسالة العربية نفسها لغيرها.
 const Map<String, Set<AppRole>> _roleRestrictedRoutes = {
+  '/admin': {AppRole.admin},
   '/admin/audit': {AppRole.admin},
-  '/company/billing': {AppRole.company},
   '/settlements': {AppRole.worker, AppRole.company},
   '/kyc': {AppRole.worker},
 };
 
 /// مسارات تتطلب تسجيل الدخول. ما عداها يُتاح للزائر (تصفح الخدمات
 /// والأسعار قبل التسجيل — متطلب App Store 5.1.1(v)).
+/// `/help/articles` و`/article/:id` مقصود عدمهما هنا: مركز المساعدة عام
+/// على الخادم ولا يحتاج جلسة.
 const Set<String> _authRequiredPrefixes = {
   '/booking',
   '/bookings',
@@ -55,10 +75,10 @@ const Set<String> _authRequiredPrefixes = {
   '/referral',
   '/settings',
   '/active-booking',
-  '/completion',
   '/subscription',
   '/support',
   '/security',
+  '/blocked',
   '/settlements',
   '/company',
   '/admin',
@@ -74,8 +94,9 @@ const Set<String> _authRequiredPrefixes = {
   '/disputes',
 };
 
-bool _requiresAuth(String location) => _authRequiredPrefixes
-    .any((prefix) => location == prefix || location.startsWith('$prefix/'));
+bool _requiresAuth(String location) => _authRequiredPrefixes.any(
+  (prefix) => location == prefix || location.startsWith('$prefix/'),
+);
 
 GoRouter buildRouter(
   bool Function() isLoggedIn, {
@@ -135,8 +156,14 @@ GoRouter buildRouter(
       GoRoute(
         path: '/worker/:id',
         name: 'worker',
-        pageBuilder: (context, state) => SlidePage(
+        // محور العمق لا الأفقي: بطاقة العاملة تُطير الصورة والاسم بحركة Hero إلى
+        // ترويسة الملف، فأي انزلاق أفقي معها يكون حركتين متنافرتين على نفس
+        // البكسل. الروابط الباردة (من الويب أو الإشعار) لا مصدر Hero لها،
+        // فالتلاشٍ وحده يعمل بأمان.
+        pageBuilder: (context, state) => SharedAxisPage.of(
+          context: context,
           key: state.pageKey,
+          kind: SharedAxisKind.depth,
           child: () {
             final id = state.pathParameters['id'] ?? '';
             final worker = Catalog.byId(id);
@@ -145,7 +172,12 @@ GoRouter buildRouter(
                 message: 'هذه الخدمة غير متاحة حالياً.',
               );
             }
-            return WorkerProfileScreen(worker: worker);
+            return WorkerProfileScreen(
+              worker: worker,
+              // أي قائمة نقر منها المستخدم تعطي الملف نطاقها، فيطير الوسم
+              // الصحيح وحده. بلا بارامتر (رابط بارد أو إشعار) لا مصدر للطيران.
+              heroScope: state.uri.queryParameters['scope'] ?? 'home',
+            );
           }(),
         ),
       ),
@@ -153,75 +185,105 @@ GoRouter buildRouter(
         path: '/booking',
         name: 'booking',
         pageBuilder: (context, state) =>
-            SlidePage(key: state.pageKey, child: const BookingScreen()),
+            axis(context, state, const BookingScreen(), sequence: true),
       ),
       GoRoute(
         path: '/bookings',
         name: 'bookings',
         pageBuilder: (context, state) =>
-            SlidePage(key: state.pageKey, child: const MyBookingsScreen()),
+            axis(context, state, const MyBookingsScreen()),
       ),
       GoRoute(
         path: '/payment',
         name: 'payment',
         pageBuilder: (context, state) =>
-            SlidePage(key: state.pageKey, child: const PaymentScreen()),
+            axis(context, state, const PaymentScreen(), sequence: true),
       ),
       GoRoute(
         path: '/chat',
         name: 'chat',
         pageBuilder: (context, state) =>
-            SlidePage(key: state.pageKey, child: const ChatListScreen()),
+            axis(context, state, const ChatListScreen()),
       ),
       GoRoute(
         path: '/wallet',
         name: 'wallet',
         pageBuilder: (context, state) =>
-            SlidePage(key: state.pageKey, child: const WalletScreen()),
+            axis(context, state, const WalletScreen()),
       ),
       GoRoute(
         path: '/loyalty',
         name: 'loyalty',
         pageBuilder: (context, state) =>
-            SlidePage(key: state.pageKey, child: const LoyaltyScreen()),
+            axis(context, state, const LoyaltyScreen()),
       ),
       GoRoute(
         path: '/offers',
         name: 'offers',
         pageBuilder: (context, state) =>
-            SlidePage(key: state.pageKey, child: const OffersScreen()),
+            axis(context, state, const OffersScreen()),
       ),
       GoRoute(
         path: '/favorites',
         name: 'favorites',
         pageBuilder: (context, state) =>
-            SlidePage(key: state.pageKey, child: const FavoritesScreen()),
+            axis(context, state, const FavoritesScreen()),
+      ),
+      GoRoute(
+        path: '/addresses',
+        name: 'addresses',
+        pageBuilder: (context, state) =>
+            axis(context, state, const AddressScreen()),
+      ),
+      GoRoute(
+        path: '/settings',
+        name: 'settings',
+        pageBuilder: (context, state) =>
+            axis(context, state, const SettingsScreen()),
+      ),
+      GoRoute(
+        path: '/notifications',
+        name: 'notifications',
+        pageBuilder: (context, state) =>
+            axis(context, state, const NotificationsScreen()),
+      ),
+      GoRoute(
+        path: '/edit-profile',
+        name: 'edit-profile',
+        pageBuilder: (context, state) =>
+            axis(context, state, const EditProfileScreen()),
       ),
       GoRoute(
         path: '/search',
         name: 'search',
         pageBuilder: (context, state) {
           final q = state.uri.queryParameters['q'] ?? '';
-          return SlidePage(
-              key: state.pageKey,
-              child: SearchScreen(initialQuery: q));
+          return axis(context, state, SearchScreen(initialQuery: q));
         },
       ),
       GoRoute(
         path: '/legal/privacy',
         name: 'legal-privacy',
-        builder: (context, state) => const LegalScreen(isPrivacy: true),
+        pageBuilder: (context, state) =>
+            axis(context, state, const LegalScreen(isPrivacy: true)),
       ),
       GoRoute(
         path: '/legal/terms',
         name: 'legal-terms',
-        builder: (context, state) => const LegalScreen(isPrivacy: false),
+        pageBuilder: (context, state) =>
+            axis(context, state, const LegalScreen(isPrivacy: false)),
+      ),
+      GoRoute(
+        path: '/catalog',
+        name: 'catalog',
+        pageBuilder: (context, state) =>
+            axis(context, state, const CatalogScreen()),
       ),
       GoRoute(
         path: '/faq',
         name: 'faq',
         pageBuilder: (context, state) =>
-            SlidePage(key: state.pageKey, child: const FaqScreen()),
+            axis(context, state, const FaqScreen()),
       ),
       GoRoute(
         path: '/active-booking/:id',
@@ -230,31 +292,19 @@ GoRouter buildRouter(
           final id = state.pathParameters['id'] ?? '';
           final booking = bookingById?.call(id);
           if (booking == null) {
-            return SlidePage(
-              key: state.pageKey,
-              child: const NotFoundScreen(message: 'هذا الحجز غير موجود.'),
+            return axis(
+              context,
+              state,
+              const NotFoundScreen(message: 'هذا الحجز غير موجود.'),
+              sequence: true,
             );
           }
-          return SlidePage(
-              key: state.pageKey,
-              child: ActiveBookingScreen(booking: booking));
-        },
-      ),
-      GoRoute(
-        path: '/completion/:bookingId',
-        name: 'completion',
-        pageBuilder: (context, state) {
-          final id = state.pathParameters['bookingId'] ?? '';
-          final booking = bookingById?.call(id);
-          if (booking == null) {
-            return SlidePage(
-              key: state.pageKey,
-              child: const NotFoundScreen(message: 'هذا الحجز غير موجود.'),
-            );
-          }
-          return SlidePage(
-              key: state.pageKey,
-              child: CompletionScreen(booking: booking));
+          return axis(
+            context,
+            state,
+            ActiveBookingScreen(booking: booking),
+            sequence: true,
+          );
         },
       ),
       GoRoute(
@@ -263,66 +313,130 @@ GoRouter buildRouter(
         pageBuilder: (context, state) {
           final w1 = state.uri.queryParameters['w1'];
           final w2 = state.uri.queryParameters['w2'];
-          return SlidePage(
-              key: state.pageKey,
-              child: CompareScreen(worker1Id: w1, worker2Id: w2));
+          return axis(
+            context,
+            state,
+            CompareScreen(worker1Id: w1, worker2Id: w2),
+            sequence: true,
+          );
         },
       ),
       GoRoute(
         path: '/tips',
         name: 'tips',
         pageBuilder: (context, state) =>
-            SlidePage(key: state.pageKey, child: const TipsScreen()),
+            axis(context, state, const TipsScreen()),
       ),
       GoRoute(
         path: '/support',
         name: 'support',
         pageBuilder: (context, state) =>
-            SlidePage(key: state.pageKey, child: const SupportTicketScreen()),
+            axis(context, state, const SupportTicketScreen()),
       ),
       GoRoute(
         path: '/accessibility',
         name: 'accessibility',
         pageBuilder: (context, state) =>
-            SlidePage(key: state.pageKey, child: const AccessibilityScreen()),
+            axis(context, state, const AccessibilityScreen()),
       ),
       GoRoute(
         path: '/security',
         name: 'security',
         pageBuilder: (context, state) =>
-            SlidePage(key: state.pageKey, child: const SecuritySettingsScreen()),
+            axis(context, state, const SecuritySettingsScreen()),
+      ),
+      GoRoute(
+        path: '/blocked',
+        name: 'blocked',
+        pageBuilder: (context, state) =>
+            axis(context, state, const BlockedUsersScreen()),
       ),
       GoRoute(
         path: '/referral',
         name: 'referral',
         pageBuilder: (context, state) =>
-            SlidePage(key: state.pageKey, child: const ReferralScreen()),
+            axis(context, state, const ReferralScreen()),
       ),
       GoRoute(
         path: '/settlements',
         name: 'settlements',
         pageBuilder: (context, state) =>
-            SlidePage(key: state.pageKey, child: const SettlementsScreen()),
+            axis(context, state, const SettlementsScreen()),
+      ),
+      GoRoute(
+        path: '/kyc',
+        name: 'kyc',
+        pageBuilder: (context, state) =>
+            axis(context, state, const KycScreen()),
+      ),
+      GoRoute(
+        path: '/admin/audit',
+        name: 'admin-audit',
+        pageBuilder: (context, state) =>
+            axis(context, state, const AdminAuditScreen()),
+      ),
+      GoRoute(
+        path: '/admin',
+        name: 'admin-console',
+        pageBuilder: (context, state) =>
+            axis(context, state, const AdminConsoleScreen()),
+      ),
+      GoRoute(
+        path: '/help/articles',
+        name: 'help-articles',
+        pageBuilder: (context, state) =>
+            axis(context, state, const ArticlesScreen()),
+      ),
+      GoRoute(
+        path: '/article/:id',
+        name: 'article',
+        pageBuilder: (context, state) => axis(
+          context,
+          state,
+          ArticleReaderScreen(id: state.pathParameters['id'] ?? ''),
+          sequence: true,
+        ),
+      ),
+      GoRoute(
+        path: '/support/tickets',
+        name: 'support-tickets',
+        pageBuilder: (context, state) =>
+            axis(context, state, const MyTicketsScreen()),
+      ),
+      GoRoute(
+        path: '/settlements/:month',
+        name: 'statement',
+        pageBuilder: (context, state) => axis(
+          context,
+          state,
+          StatementScreen(month: state.pathParameters['month'] ?? ''),
+          sequence: true,
+        ),
+      ),
+      GoRoute(
+        path: '/disputes',
+        name: 'disputes',
+        pageBuilder: (context, state) =>
+            axis(context, state, const MyDisputesScreen()),
       ),
     ],
   );
 }
 
-class SlidePage<T> extends CustomTransitionPage<T> {
-  SlidePage({required super.key, required super.child})
-      : super(
-          transitionDuration: const Duration(milliseconds: 320),
-          transitionsBuilder: (_, animation, _, child) {
-            final curved = CurvedAnimation(
-                parent: animation, curve: Curves.easeOutCubic);
-            return SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0, 0.045),
-                end: Offset.zero,
-              ).animate(curved),
-              child: FadeTransition(opacity: curved, child: child),
-            );
-          },
-        );
-}
-
+/// صفحة بمحور مشترك، تُختار علاقتها بالسابقة مرة واحدة عند المسار:
+///
+/// - `sequence: true` → أفقي: تتابع في نفس المهمة (حجز ← دفع، قائمة ← تفصيل).
+///   الاتجاه يقلب نفسه تلقائيًا للعربية، فـ«التالي» يدخل من اليسار.
+/// - الافتراضي → رأسي: مستوى جديد فوق لوحة غير مرتبطة مكانية بالسابقة
+///   (الرئيسية ← المحفظة، الملف ← الإعدادات).
+Page<T> axis<T>(
+  BuildContext context,
+  GoRouterState state,
+  Widget child, {
+  bool sequence = false,
+}) => SharedAxisPage<T>.of(
+  context: context,
+  key: state.pageKey,
+  child: child,
+  kind: sequence ? SharedAxisKind.horizontal : SharedAxisKind.vertical,
+);

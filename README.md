@@ -1,4 +1,4 @@
-# شغّالتي — تطبيق خدمات منزلية
+# Servi — تطبيق خدمات منزلية
 
 منصة متكاملة لحجز عاملات منزليات موثوقات.
 
@@ -19,8 +19,36 @@
 | | الرابط |
 |-|--------|
 | 🌐 موقع الويب | https://smartmaid-website.vercel.app |
-| 🔧 Backend API | https://smaidapi.vercel.app/api/v1/health |
+| 🔧 Backend API (حالي) | https://smaidapi.vercel.app/api/v1/health |
+| 🔧 Backend API (المقترح مع PostgreSQL) | Render Blueprint — `render.yaml` |
 | 📦 تحميل APK | https://github.com/BGHUSSEINSASH/smartmaid-app/releases |
+
+## قاعدة البيانات (PostgreSQL)
+
+الخادم يستخدم **PostgreSQL** في الإنتاج عند ضبط `DATABASE_URL`،
+ويبقى ملف `backend/data/db.json` للتطوير المحلي فقط.
+
+```bash
+# محلياً (PostgreSQL مثبّتة):
+createdb servi
+cd backend
+DATABASE_URL=postgresql://postgres@localhost:5432/servi \
+PGSSLMODE=disable npm run start
+```
+
+**للإنتاج (مطلوب قبل رفع المتاجر):**
+- انشر الخادم عبر `render.yaml` على Render — ينشئ قاعدة `servi-db`
+  ويحقن `DATABASE_URL` تلقائياً، ثم غيّر `API_BASE_URL` في التطبيق
+  إلى عنوان Render:
+  ```bash
+  flutter build apk --release \
+    --dart-define=API_BASE_URL=https://servi-api.onrender.com/api/v1
+  ```
+- أو على Vercel: أنشئ قاعدة Neon/Supabase ثم
+  `vercel env add DATABASE_URL` وأعد النشر.
+
+✅ **اختبار الثبات تم محلياً:** أُنشئ حساب، أُوقف الخادم، أُعيد تشغيله،
+وبقي الحساب قابلاً للدخول — بيانات الحجوزات والمحادثات والتذاكر محفوظة.
 
 ## تشغيل التطبيق
 
@@ -68,7 +96,7 @@ npm run dev
 
 **سياسة الخصوصية:** https://smartmaid-website.vercel.app/ar/privacy
 
-**الدعم:** support@shaghalti.app
+**الدعم:** support@servi.app
 
 **ما لا يعمل في الإصدار الأول (v1):** البحث الصوتي، الاشتراكات المدفوعة،
 الحجز السنوي، الدفع بالبطاقة، قاعدة بيانات دائمة على الخادم (Vercel serverless).

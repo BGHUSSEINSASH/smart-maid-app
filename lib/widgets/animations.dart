@@ -4,57 +4,6 @@ import 'package:flutter/material.dart';
 // Advanced Animation Utilities for Pro UI/UX
 // ─────────────────────────────────────────────────────────────────
 
-/// Slide and Fade In animation for page transitions
-class SlideInRoute extends PageRouteBuilder {
-  final Widget page;
-  final AxisDirection direction;
-
-  SlideInRoute({required this.page, this.direction = AxisDirection.left})
-    : super(
-        pageBuilder: (context, animation, secondaryAnimation) => page,
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          Offset begin;
-          switch (direction) {
-            case AxisDirection.left:
-              begin = const Offset(1, 0);
-              break;
-            case AxisDirection.right:
-              begin = const Offset(-1, 0);
-              break;
-            case AxisDirection.down:
-              begin = const Offset(0, -1);
-              break;
-            case AxisDirection.up:
-              begin = const Offset(0, 1);
-              break;
-          }
-
-          const end = Offset.zero;
-          const curve = Curves.easeInOutCubic;
-
-          final tween = Tween(
-            begin: begin,
-            end: end,
-          ).chain(CurveTween(curve: curve));
-
-          final fadeTween = Tween<double>(
-            begin: 0,
-            end: 1,
-          ).chain(CurveTween(curve: curve));
-
-          return SlideTransition(
-            position: animation.drive(tween),
-            child: FadeTransition(
-              opacity: animation.drive(fadeTween),
-              child: child,
-            ),
-          );
-        },
-        transitionDuration: const Duration(milliseconds: 400),
-        reverseTransitionDuration: const Duration(milliseconds: 300),
-      );
-}
-
 /// Scale and Fade animation
 class ScaleInRoute extends PageRouteBuilder {
   final Widget page;

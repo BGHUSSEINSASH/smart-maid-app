@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../core/theme/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
+import '../widgets/app_icons.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -17,21 +18,23 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   int _page = 0;
   static const _pages = [
     (
-      emoji: '🧹',
+      icon: AppIcons.cleaning,
       title: 'كل خدمات المنزل في مكان واحد',
       subtitle: 'تنظيف، طبخ، رعاية أطفال ومسنين — بأسعار واضحة.',
       gradient: AppColors.heroGradient,
     ),
     (
-      emoji: '📅',
+      icon: Icons.event_available_rounded,
       title: 'احجز بخطوات بسيطة',
-      subtitle: 'اختر العاملة والوقت ونوع التعاقد، مع خصومات على الباقات الطويلة.',
+      subtitle:
+          'اختر العاملة والوقت ونوع التعاقد، مع خصومات على الباقات الطويلة.',
       gradient: AppColors.savingsGradient,
     ),
     (
-      emoji: '🎁',
+      icon: Icons.card_giftcard_rounded,
       title: 'نقاط مكافآت وعروض',
-      subtitle: 'محفظة SmartPay، نقاط مكافآت، كوبونات خصم، ومكافآت عند دعوة أصدقائك.',
+      subtitle:
+          'محفظة Servi، نقاط مكافآت، كوبونات خصم، ومكافآت عند دعوة أصدقائك.',
       gradient: AppColors.balanceGradient,
     ),
   ];
@@ -52,7 +55,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   void _next() {
     if (_page < _pages.length - 1) {
       _controller.nextPage(
-          duration: const Duration(milliseconds: 350), curve: Curves.easeOut);
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOut,
+      );
     } else {
       _finish();
     }
@@ -70,8 +75,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 padding: const EdgeInsets.all(16),
                 child: TextButton(
                   onPressed: _finish,
-                  child: const Text('تخطي',
-                      style: TextStyle(color: AppColors.muted)),
+                  child: const Text(
+                    'تخطي',
+                    style: TextStyle(color: AppColors.muted),
+                  ),
                 ),
               ),
             ),
@@ -94,24 +101,32 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             gradient: p.gradient,
                             borderRadius: BorderRadius.circular(44),
                           ),
-                          child:
-                              Center(child: Text(p.emoji, style: const TextStyle(fontSize: 62))),
+                          child: Center(
+                            child: Icon(p.icon, size: 62, color: Colors.white),
+                          ),
                         ),
                         const SizedBox(height: 40),
-                        Text(p.title,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                                fontSize: 22, fontWeight: FontWeight.w900)),
+                        Text(
+                          p.title,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
                         const SizedBox(height: 14),
-                        Text(p.subtitle,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                                fontSize: 14,
-                                height: 1.8,
-                                color: Theme.of(context).brightness ==
-                                        Brightness.dark
-                                    ? Colors.white70
-                                    : AppColors.muted)),
+                        Text(
+                          p.subtitle,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14,
+                            height: 1.8,
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? Colors.white70
+                                : AppColors.muted,
+                          ),
+                        ),
                       ],
                     ),
                   );
@@ -142,12 +157,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 height: 54,
                 child: ElevatedButton.icon(
                   onPressed: _next,
-                  icon: Icon(_page == _pages.length - 1
-                      ? Icons.rocket_launch_rounded
-                      : Icons.arrow_back_rounded),
-                  label: Text(_page == _pages.length - 1
-                      ? 'ابدأ الآن'
-                      : 'التالي'),
+                  icon: Icon(
+                    _page == _pages.length - 1
+                        ? Icons.rocket_launch_rounded
+                        : Icons.arrow_back_rounded,
+                  ),
+                  label: Text(
+                    _page == _pages.length - 1 ? 'ابدأ الآن' : 'التالي',
+                  ),
                 ),
               ),
             ),
@@ -156,8 +173,4 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       ),
     );
   }
-}
-
-class onboarding_screen extends OnboardingScreen {
-  const onboarding_screen({super.key});
 }

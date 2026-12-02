@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { users, deleteUserData, persist } from '../store';
-import { requireAuth, requireRole } from '../middleware/auth';
+import { users, coupons, holidays, makeId, deleteUserData, persist } from '../store';
+import { requireAuth, requireRole, type AuthedRequest } from '../middleware/auth';
+import { logAudit } from './audit';
 
 const router = Router();
 
@@ -22,31 +23,34 @@ router.get('/users', (_req, res) => {
 
 const suspendSchema = z.object({ reason: z.string().optional() });
 
-router.patch('/users/:id/suspend', (req, res) => {
+router.patch('/users/:id/suspend', (req: AuthedRequest, res) => {
   const user = users.find(u => u.id === req.params.id);
-  if (!user) { res.status(404).json({ message: 'User not found' }); return; }
+  if (!user) { res.status(404).json({ message: 'المستخدم غير موجود' }); return; }
   const parsed = suspendSchema.safeParse(req.body ?? {});
   user.suspended = true;
   user.suspendReason = parsed.success ? parsed.data.reason : undefined;
   persist();
-  res.json({ message: 'User suspended', userId: user.id });
+  logAudit('block', `إيقاف مستخدم: ${user.name}`, req.user?.id);
+  res.json({ message: 'أُوقف الحساب', userId: user.id });
 });
 
-router.patch('/users/:id/activate', (req, res) => {
+router.patch('/users/:id/activate', (req: AuthedRequest, res) => {
   const user = users.find(u => u.id === req.params.id);
-  if (!user) { res.status(404).json({ message: 'User not found' }); return; }
+  if (!user) { res.status(404).json({ message: 'المستخدم غير موجود' }); return; }
   user.suspended = false;
   user.suspendReason = undefined;
   persist();
-  res.json({ message: 'User activated', userId: user.id });
+  logAudit('unlock', `تفعيل مستخدم: ${user.name}`, req.user?.id);
+  res.json({ message: 'أُعيد تفعيل الحساب', userId: user.id });
 });
 
 // حذف المستخدم يمسح كل بياناته المرتبطة أيضاً.
-router.delete('/users/:id', (req, res) => {
+router.delete('/users/:id', (req: AuthedRequest, res) => {
   const user = users.find(u => u.id === req.params.id);
-  if (!user) { res.status(404).json({ message: 'User not found' }); return; }
+  if (!user) { res.status(404).json({ message: 'المستخدم غير موجود' }); return; }
   deleteUserData(user.id);
-  res.json({ message: 'User deleted' });
+  logAudit('delete', `حذف مستخدم وبياناته: ${user.name}`, req.user?.id);
+  res.json({ message: 'حُذف المستخدم' });
 });
 
 // ── إدارة العمولات ────────────────────────────────────────────────
@@ -69,29 +73,32 @@ const commissionSchema = z.object({
 router.post('/commissions', (req, res) => {
   const parsed = commissionSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ message: 'Invalid payload', errors: parsed.error.flatten() });
+    res.status(400).json({ message: 'بيانات غير صحيحة', errors: parsed.error.flatten() });
     return;
   }
   companyCommissions.set(parsed.data.companyId, parsed.data.rate);
-  res.json({ message: 'Commission updated', ...parsed.data });
+  res.json({ message: 'حُدّلت العمولة', ...parsed.data });
 });
 
 // ── إدارة الخصومات ────────────────────────────────────────────────
+// تُكتب في coupons نفسه الذي يقرأه /offers/apply، وتُحفظ على القرص:
+// كوبون لا يصل إلى شاشة الدفع لا معنى لوجوده.
 
-interface Discount {
-  id: string;
-  code: string;
-  title: string;
-  discountPercent: number;
-  minTotal: number;
-  maxUses: number;
-  usedCount: number;
-  isActive: boolean;
-}
-
-const discounts: Discount[] = [];
-
-router.get('/discounts', (_req, res) => { res.json({ discounts }); });
+router.get('/discounts', (_req, res) => {
+  res.json({
+    discounts: coupons.map((c) => ({
+      id: c.code,
+      code: c.code,
+      title: c.title,
+      discountPercent: c.discountPercent,
+      minTotal: c.minTotal,
+      firstBookingOnly: c.firstBookingOnly ?? false,
+      maxUses: c.maxUses ?? 0,
+      usedCount: c.usedCount ?? 0,
+      isActive: c.isActive ?? true,
+    })),
+  });
+});
 
 const discountSchema = z.object({
   code: z.string().min(2).toUpperCase(),
@@ -101,43 +108,58 @@ const discountSchema = z.object({
   maxUses: z.number().min(1).default(1000),
 });
 
-router.post('/discounts', (req, res) => {
+router.post('/discounts', (req: AuthedRequest, res) => {
   const parsed = discountSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ message: 'Invalid payload', errors: parsed.error.flatten() });
+    res.status(400).json({ message: 'بيانات غير صحيحة', errors: parsed.error.flatten() });
     return;
   }
-  const existing = discounts.find(d => d.code === parsed.data.code);
+  const existing = coupons.find((c) => c.code === parsed.data.code);
   if (existing) {
-    res.status(409).json({ message: 'Discount code already exists' });
+    res.status(409).json({ message: 'كود الخصم موجود مسبقاً' });
     return;
   }
-  const discount: Discount = {
-    id: `d_${Date.now()}`,
+  coupons.push({
     code: parsed.data.code,
     title: parsed.data.title,
     discountPercent: parsed.data.discountPercent,
     minTotal: parsed.data.minTotal,
+    firstBookingOnly: false,
+    isActive: true,
     maxUses: parsed.data.maxUses,
     usedCount: 0,
-    isActive: true,
-  };
-  discounts.push(discount);
-  res.status(201).json({ discount });
+  });
+  persist();
+  logAudit('money', `إنشاء كوبون خصم: ${parsed.data.code}`, req.user?.id);
+  res.status(201).json({
+    discount: {
+      id: parsed.data.code,
+      code: parsed.data.code,
+      title: parsed.data.title,
+      discountPercent: parsed.data.discountPercent,
+      minTotal: parsed.data.minTotal,
+      maxUses: parsed.data.maxUses,
+      usedCount: 0,
+      isActive: true,
+    },
+  });
 });
 
 router.patch('/discounts/:id/toggle', (req, res) => {
-  const d = discounts.find(x => x.id === req.params.id);
-  if (!d) { res.status(404).json({ message: 'Not found' }); return; }
-  d.isActive = !d.isActive;
-  res.json({ discount: d });
+  const d = coupons.find((x) => x.code === req.params.id);
+  if (!d) { res.status(404).json({ message: 'العنصر غير موجود' }); return; }
+  d.isActive = !(d.isActive ?? true);
+  persist();
+  res.json({ discount: { ...d, id: d.code, isActive: d.isActive } });
 });
 
-router.delete('/discounts/:id', (req, res) => {
-  const idx = discounts.findIndex(x => x.id === req.params.id);
-  if (idx === -1) { res.status(404).json({ message: 'Not found' }); return; }
-  discounts.splice(idx, 1);
-  res.json({ message: 'Discount deleted' });
+router.delete('/discounts/:id', (req: AuthedRequest, res) => {
+  const idx = coupons.findIndex((x) => x.code === req.params.id);
+  if (idx === -1) { res.status(404).json({ message: 'العنصر غير موجود' }); return; }
+  const [removed] = coupons.splice(idx, 1);
+  persist();
+  logAudit('delete', `حذف كوبون خصم: ${removed.code}`, req.user?.id);
+  res.json({ message: 'حُذف الكوبون' });
 });
 
 // ── إعدادات النظام ────────────────────────────────────────────────
@@ -198,7 +220,7 @@ const createCompanySchema = z.object({
 router.post('/companies', (req, res) => {
   const parsed = createCompanySchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ message: 'Invalid payload', errors: parsed.error.flatten() });
+    res.status(400).json({ message: 'بيانات غير صحيحة', errors: parsed.error.flatten() });
     return;
   }
   const company: AdminCompany = {
@@ -221,16 +243,16 @@ router.post('/companies', (req, res) => {
 
 router.patch('/companies/:id', (req, res) => {
   const c = adminCompanies.find(x => x.id === req.params.id);
-  if (!c) { res.status(404).json({ message: 'Not found' }); return; }
+  if (!c) { res.status(404).json({ message: 'العنصر غير موجود' }); return; }
   Object.assign(c, req.body);
   res.json({ company: c });
 });
 
 router.delete('/companies/:id', (req, res) => {
   const idx = adminCompanies.findIndex(x => x.id === req.params.id);
-  if (idx === -1) { res.status(404).json({ message: 'Not found' }); return; }
+  if (idx === -1) { res.status(404).json({ message: 'العنصر غير موجود' }); return; }
   adminCompanies.splice(idx, 1);
-  res.json({ message: 'Company deleted' });
+  res.json({ message: 'حُذفت الشركة' });
 });
 
 // ── أعلام الميزات (Feature Flags) ─────────────────────────────────
@@ -250,6 +272,64 @@ router.get('/feature-flags', (_req, res) => {
 router.patch('/feature-flags', (req, res) => {
   Object.assign(featureFlags, req.body);
   res.json({ flags: featureFlags });
+});
+
+// ── العطل الرسمية ─────────────────────────────────────────────────
+// قائمة فارغة حالةٌ صحيحة: عطلة لم تُعلَن من الدولة لم تقع، فلا بذرة هنا
+// ولا اسم محفوظ في الكود. التواريخ الهجرية تتغيّر برؤية الهلال كل سنة،
+// وهذا هو سبب كونها محتوى إداريًا لا ثابتًا في التطبيق.
+
+const holidaySchema = z.object({
+  // ISO وحده: التاريخ يُقارن نصيًا مع أيّام منتقي الموعد، و«6/11» تاريخ مبهم.
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  name: z.string().min(2).max(80),
+});
+
+router.get('/holidays', (_req, res) => {
+  res.json({
+    holidays: [...holidays].sort((a, b) => a.date.localeCompare(b.date)),
+  });
+});
+
+router.post('/holidays', (req: AuthedRequest, res) => {
+  const parsed = holidaySchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({
+      message: 'بيانات غير صحيحة',
+      errors: parsed.error.flatten(),
+    });
+    return;
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  if (parsed.data.date < today) {
+    res.status(400).json({ message: 'لا تُضاف عطلة في الماضي' });
+    return;
+  }
+  if (holidays.some((h) => h.date === parsed.data.date && h.name === parsed.data.name)) {
+    res.status(409).json({ message: 'هذه العطلة مسجّلة لهذا التاريخ' });
+    return;
+  }
+  const holiday = { id: makeId('h'), date: parsed.data.date, name: parsed.data.name };
+  holidays.push(holiday);
+  persist();
+  logAudit(
+    'content',
+    `إضافة عطلة رسمية: ${holiday.name} في ${holiday.date}`,
+    req.user?.id,
+  );
+  res.status(201).json({ holiday });
+});
+
+router.delete('/holidays/:id', (req: AuthedRequest, res) => {
+  const index = holidays.findIndex((h) => h.id === req.params.id);
+  if (index < 0) {
+    res.status(404).json({ message: 'العطلة غير موجودة' });
+    return;
+  }
+  const [removed] = holidays.splice(index, 1);
+  persist();
+  logAudit('content', `حذف عطلة رسمية: ${removed.name}`, req.user?.id);
+  res.json({ message: 'حُذفت العطلة', id: removed.id });
 });
 
 export default router;

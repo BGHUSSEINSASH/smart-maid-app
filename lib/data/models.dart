@@ -7,13 +7,11 @@ enum BookingType { daily, weekly, monthly }
 class ExtraService {
   final String id;
   final String name;
-  final String icon;
   final double priceUsd;
 
   const ExtraService({
     required this.id,
     required this.name,
-    required this.icon,
     required this.priceUsd,
   });
 }
@@ -200,6 +198,9 @@ class BookingModel {
   final DateTime? arrivalTime;
   final List<String> beforeAfterPhotos;
 
+  /// كود الإنهاء الذي يعرضه العميل للعاملة؛ يصل فارغاً لحساب العاملة.
+  final String completionCode;
+
   const BookingModel({
     required this.id,
     required this.workerId,
@@ -218,6 +219,7 @@ class BookingModel {
     this.needTools = false,
     this.arrivalTime,
     this.beforeAfterPhotos = const [],
+    this.completionCode = '',
   });
 
   BookingModel copyWith({
@@ -238,6 +240,7 @@ class BookingModel {
     bool? needTools,
     DateTime? arrivalTime,
     List<String>? beforeAfterPhotos,
+    String? completionCode,
   }) => BookingModel(
     id: id ?? this.id,
     workerId: workerId ?? this.workerId,
@@ -256,6 +259,7 @@ class BookingModel {
     needTools: needTools ?? this.needTools,
     arrivalTime: arrivalTime ?? this.arrivalTime,
     beforeAfterPhotos: beforeAfterPhotos ?? this.beforeAfterPhotos,
+    completionCode: completionCode ?? this.completionCode,
   );
 }
 
@@ -314,4 +318,32 @@ class Conversation {
 
   MessageModel? get lastMessage => messages.isNotEmpty ? messages.last : null;
   int get unreadCount => messages.where((m) => !m.isRead).length;
+}
+
+/// عطلة رسمية جاءت من الخادم: اسمها وتاريخها كما أعلنتهما الدولة وعدّلتهما
+/// الإدارة. لا قائمة مضمّنة في التطبيق — الأعياد الهجرية تتقدّم كل سنة وتتحدّد
+/// برؤية الهلال، فأي اسم مكتوب في الكود تخمين لسنة بعينها: يُعطِّل حجزًا في يوم
+/// عمل، أو يفتحه في يوم عطلة.
+class IraqiHoliday {
+  final String id;
+
+  /// `YYYY-MM-DD` بصيغة الخادم، تقارن بـ `dateKey()` بلا تحويل منطقة زمنية.
+  final String date;
+  final String name;
+
+  const IraqiHoliday({
+    required this.id,
+    required this.date,
+    required this.name,
+  });
+
+  factory IraqiHoliday.fromJson(Map<String, dynamic> json) => IraqiHoliday(
+    id: json['id']?.toString() ?? '',
+    date: json['date']?.toString() ?? '',
+    name: json['name']?.toString() ?? '',
+  );
+
+  Map<String, dynamic> toJson() => {'id': id, 'date': date, 'name': name};
+
+  DateTime? get day => DateTime.tryParse(date);
 }

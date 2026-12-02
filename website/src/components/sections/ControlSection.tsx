@@ -1,28 +1,29 @@
 "use client";
 import { useLocale } from "next-intl";
+import Icon, { type IconName } from "../ui/Icon";
 
 const ITEMS_AR = [
-  { icon:"🎛️", t:"إخفاء وإظهار الأقسام", d:"أغلق أي قسم من التطبيق لأي دور بمفتاح واحد" },
-  { icon:"💰", t:"إدارة العمولات", d:"عمولة مخصصة لكل شركة أو عمولة عالمية موحّدة" },
-  { icon:"👑", t:"منح الاشتراكات", d:"منح Gold أو Platinum لأي مستخدم من يوم حتى سنة" },
-  { icon:"🛡️", t:"إدارة الحسابات", d:"تعليق، حذف، تفعيل أي حساب فوراً مع سبب" },
-  { icon:"✅", t:"مراجعة KYC", d:"قبول أو رفض توثيق العاملات مع ملاحظات" },
-  { icon:"💬", t:"إدارة المحادثات", d:"الرد على العملاء وحل المشاكل مباشرة" },
-  { icon:"⚡", t:"ردود تلقائية", d:"كلمات مفتاحية مع ردود فورية لتوفير وقت الدعم" },
-  { icon:"🎁", t:"التعويضات", d:"إصدار تعويضات (رصيد، أيام اشتراك، كوبون) موثّقة" },
-  { icon:"📊", t:"تقارير الأداء", d:"إيرادات وعمولات وأداء العاملات في رسوم بيانية" },
+  { icon:"sliders", t:"مفاتيح الميزات", d:"إيقاف أو تشغيل ميزات المنصة من الخادم دون نشر نسخة جديدة" },
+  { icon:"wallet", t:"إدارة العمولات", d:"نسبة عامة للمنصة، وتخصيص قابل لكل شركة عند الحاجة" },
+  { icon:"ticket", t:"كوبونات وخصومات", d:"إنشاء العرض، تحديد حدّه الأدنى، وتفعيله أو إيقافه" },
+  { icon:"shield", t:"إدارة الحسابات", d:"تعليق أو تفعيل أو حذف أي حساب مع ذكر السبب" },
+  { icon:"idCard", t:"مراجعة التوثيق", d:"قبول أو رفض رقم البطاقة الوطنية المُرسل من العاملة" },
+  { icon:"building", t:"سجل الشركات", d:"إضافة وتحديث وحذف الشركات المسجّلة على المنصة" },
+  { icon:"doc", t:"سجل تدقيق", d:"مراجعة العمليات الإدارية الحساسة حسب النوع" },
+  { icon:"gear", t:"إعدادات النظام", d:"ضبط القيم العامة مثل نسبة العمولة ورسالة الصيانة" },
+  { icon:"chart", t:"تقارير الأداء", d:"قيد التطوير — لم تُطلق لوحة الرسوم البيانية بعد" },
 ];
 
 const ITEMS_EN = [
-  { icon:"🎛️", t:"Show/Hide Sections", d:"Toggle any app section for any user role with one switch" },
-  { icon:"💰", t:"Commission Management", d:"Custom commission per company or a global unified rate" },
-  { icon:"👑", t:"Grant Subscriptions", d:"Give Gold or Platinum to any user from 1 day to a year" },
-  { icon:"🛡️", t:"Account Management", d:"Suspend, delete, or activate any account instantly with reason" },
-  { icon:"✅", t:"KYC Review", d:"Approve or reject maid verification with detailed notes" },
-  { icon:"💬", t:"Chat Management", d:"Reply to users and resolve issues directly from admin" },
-  { icon:"⚡", t:"Auto Replies", d:"Keywords with instant replies to save support team time" },
-  { icon:"🎁", t:"Compensations", d:"Issue credits, subscription days, or coupons with documentation" },
-  { icon:"📊", t:"Performance Reports", d:"Revenue, commissions, worker performance in visual charts" },
+  { icon:"sliders", t:"Feature flags", d:"Turn platform features on or off from the server without a new release" },
+  { icon:"wallet", t:"Commission control", d:"A global platform rate, with a per-company override when needed" },
+  { icon:"ticket", t:"Coupons & discounts", d:"Create an offer, set its minimum, and enable or disable it" },
+  { icon:"shield", t:"Account control", d:"Suspend, reactivate or delete any account with a stated reason" },
+  { icon:"idCard", t:"Verification review", d:"Approve or reject the national ID number a worker submitted" },
+  { icon:"building", t:"Company registry", d:"Add, update or remove companies registered on the platform" },
+  { icon:"doc", t:"Audit trail", d:"Review sensitive administrative actions by type" },
+  { icon:"gear", t:"System settings", d:"Adjust global values such as the commission rate and maintenance notice" },
+  { icon:"chart", t:"Performance reports", d:"Under development — the charts dashboard is not released yet" },
 ];
 
 export default function ControlSection() {
@@ -46,15 +47,15 @@ export default function ControlSection() {
               {ar?"تحكم مركزي بكل شيء":"Full Central Control"}
             </h2>
             <p className="t-lead" style={{ maxWidth:560 }}>
-              {ar?"المدير يتحكم في كل شيء من لوحة واحدة — أغلق، افتح، عدّل، راقب":"Admin controls everything from one dashboard — close, open, edit, monitor"}
+              {ar?"صلاحيات الإدارة متاحة الآن عبر واجهات الخادم — أدوات الحسابات والعمولات والتوثيق تعمل، ولوحة الإدارة المرئية قيد التطوير":"Administrative powers are available today through the server API — account, commission and verification controls work, while the visual admin dashboard is still in development"}
             </p>
           </div>
           
           {/* Stats row */}
           <div style={{ display:"flex", flexWrap:"wrap", gap:"1.5rem" }}>
             {(ar
-              ? [["9","أداة تحكم رئيسية"],["4","أدوار مستخدم"],["100%","تغطية كل الأقسام"]]
-              : [["9","Admin Tools"],["4","User Roles"],["100%","Full Section Coverage"]]
+              ? [["8","أدوات إدارية على الخادم"],["4","أدوار مستخدم"],["قيد التطوير","لوحة الإدارة المرئية"]]
+              : [["8","Server-side admin tools"],["4","User roles"],["In progress","Visual admin dashboard"]]
             ).map(([v,l]) => (
               <div key={l} style={{ padding:".75rem 1.25rem", borderRadius:14, border:"1.5px solid var(--indigo-m)", background:"var(--indigo-l)" }}>
                 <div style={{ fontSize:"1.6rem", fontWeight:900, color:"var(--indigo)" }}>{v}</div>
@@ -69,8 +70,8 @@ export default function ControlSection() {
           <style>{`.control-grid{@media(max-width:900px){grid-template-columns:repeat(2,1fr)!important}@media(max-width:560px){grid-template-columns:1fr!important}}`}</style>
           {items.map((item,i) => (
             <div key={i} className="card" style={{ padding:"1.5rem", display:"flex", alignItems:"flex-start", gap:"1rem" }}>
-              <div style={{ width:46, height:46, borderRadius:12, background:"var(--indigo-l)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:"1.25rem", flexShrink:0 }}>
-                {item.icon}
+              <div style={{ width:46, height:46, borderRadius:12, background:"var(--indigo-l)", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, color:"var(--indigo)" }}>
+                <Icon name={item.icon as IconName} size={22} />
               </div>
               <div>
                 <h3 style={{ fontSize:".95rem", fontWeight:800, color:"var(--text)", marginBottom:".35rem" }}>{item.t}</h3>
@@ -83,7 +84,7 @@ export default function ControlSection() {
         {/* CTA */}
         <div style={{ textAlign:"center", marginTop:"3rem" }}>
           <a href={`/${locale}/app-demo`} className="btn btn-primary" style={{ padding:".9rem 2.5rem", fontSize:"1rem" }}>
-            {ar?"جرّب لوحة التحكم أون لاين ▶":"Try Admin Dashboard Online ▶"}
+            {ar?"معاينة تطبيق العميل":"Preview the client app"}
           </a>
         </div>
       </div>

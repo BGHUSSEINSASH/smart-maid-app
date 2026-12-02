@@ -57,7 +57,10 @@ class WorkerNotifier extends StateNotifier<WorkerState> {
       final list = (res['bookings'] as List?) ?? const [];
       state = WorkerState(
         profile: WorkerProfile.fromJson(profile),
-        incoming: list.whereType<Map<String, dynamic>>().map(bookingFromApi).toList(),
+        incoming: list
+            .whereType<Map<String, dynamic>>()
+            .map(bookingFromApi)
+            .toList(),
       );
     } on ApiException catch (e) {
       state = WorkerState(error: e.message);
@@ -66,7 +69,9 @@ class WorkerNotifier extends StateNotifier<WorkerState> {
 
   Future<String?> setAvailable(bool value) async {
     try {
-      final profile = await ApiClient.patch('/workers/me', {'available': value});
+      final profile = await ApiClient.patch('/workers/me', {
+        'available': value,
+      });
       state = WorkerState(
         profile: WorkerProfile.fromJson(profile),
         incoming: state.incoming,

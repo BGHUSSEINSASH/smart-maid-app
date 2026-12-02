@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../core/api/api_client.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/adaptive.dart';
@@ -20,14 +21,7 @@ class _SupportTicketScreenState extends ConsumerState<SupportTicketScreen> {
   TicketPriority _priority = TicketPriority.medium;
   bool _sending = false;
 
-  static const _categories = [
-    'حجز',
-    'دفع',
-    'عملية',
-    'شكوى',
-    'اقتراح',
-    'أخرى',
-  ];
+  static const _categories = ['حجز', 'دفع', 'عملية', 'شكوى', 'اقتراح', 'أخرى'];
 
   @override
   void dispose() {
@@ -57,23 +51,30 @@ class _SupportTicketScreenState extends ConsumerState<SupportTicketScreen> {
         'category': _category,
         'priority': _priority.name,
       });
-      ref.read(ticketsProvider.notifier).add(SupportTicket(
-            id: res['id']?.toString() ??
-                't_${DateTime.now().millisecondsSinceEpoch}',
-            subject: _subjectCtrl.text.trim(),
-            description: _descCtrl.text.trim(),
-            category: _category,
-            priority: _priority,
-            createdAt: DateTime.now(),
-          ));
+      ref
+          .read(ticketsProvider.notifier)
+          .add(
+            SupportTicket(
+              id:
+                  res['id']?.toString() ??
+                  't_${DateTime.now().millisecondsSinceEpoch}',
+              subject: _subjectCtrl.text.trim(),
+              description: _descCtrl.text.trim(),
+              category: _category,
+              priority: _priority,
+              createdAt: DateTime.now(),
+            ),
+          );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('تم إرسال تذكرتك بنجاح ✅ — سنعاود التواصل قريباً'),
-          backgroundColor: AppColors.success,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('تم إرسال تذكرتك بنجاح — سنعاود التواصل قريباً'),
+            backgroundColor: AppColors.success,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
       Navigator.pop(context);
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -91,20 +92,31 @@ class _SupportTicketScreenState extends ConsumerState<SupportTicketScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Scaffold(
-      backgroundColor:
-          isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
-      appBar: AppBar(title: const Text('تذكرة دعم')),
+      appBar: AppBar(
+        title: const Text('تذكرة دعم'),
+        // بلا هذا الرابط تُرسَل التذكرة ولا يستطيع المستخدم متابعة رد الدعم.
+        actions: [
+          TextButton.icon(
+            onPressed: () => context.push('/support/tickets'),
+            icon: const Icon(Icons.list_alt_rounded, size: 18),
+            label: const Text(
+              'تذاكيري',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+            ),
+          ),
+        ],
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Category
-            const Text('الفئة',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+            const Text(
+              'الفئة',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+            ),
             const SizedBox(height: 10),
             Wrap(
               spacing: 8,
@@ -127,8 +139,10 @@ class _SupportTicketScreenState extends ConsumerState<SupportTicketScreen> {
             const SizedBox(height: 20),
 
             // Priority
-            const Text('الأولوية',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+            const Text(
+              'الأولوية',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+            ),
             const SizedBox(height: 10),
             Row(
               children: TicketPriority.values.map((p) {
@@ -164,8 +178,10 @@ class _SupportTicketScreenState extends ConsumerState<SupportTicketScreen> {
             const SizedBox(height: 20),
 
             // Subject
-            const Text('الموضوع',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+            const Text(
+              'الموضوع',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+            ),
             const SizedBox(height: 10),
             TextField(
               controller: _subjectCtrl,
@@ -176,8 +192,10 @@ class _SupportTicketScreenState extends ConsumerState<SupportTicketScreen> {
             const SizedBox(height: 16),
 
             // Description
-            const Text('التفاصيل',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+            const Text(
+              'التفاصيل',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+            ),
             const SizedBox(height: 10),
             TextField(
               controller: _descCtrl,
@@ -199,11 +217,18 @@ class _SupportTicketScreenState extends ConsumerState<SupportTicketScreen> {
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white))
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
                     : const Icon(Icons.send_rounded, size: 18),
-                label: Text(_sending ? 'جارٍ الإرسال...' : 'إرسال التذكرة',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w800, fontSize: 15)),
+                label: Text(
+                  _sending ? 'جارٍ الإرسال...' : 'إرسال التذكرة',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                  ),
+                ),
               ),
             ),
           ],

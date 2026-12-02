@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ═══════════════════════════════════════════════
-   SMARTMAID DESIGN SYSTEM
+   SHAGHALTI DESIGN SYSTEM
    Color: Indigo #4F46E5 + Cyan #06B6D4
    Style: White-first (Stripe / Linear)
 ═══════════════════════════════════════════════ */
@@ -32,6 +32,12 @@
   --dark:       #0B0918;
   --dark-2:     #130F2A;
   --dark-3:     #1C1640;
+
+  /* Brand aliases — used by sections; undefined custom properties render transparent */
+  --brand:      var(--indigo);
+  --brand-2:    var(--cyan);
+  --brand-deep: #312E81;          /* indigo-900 — بديل الأزرق البحري خارج النظام */
+  --bg-2:       var(--gray-50);
 
   /* Semantic — Light mode */
   --bg:         var(--white);
@@ -66,12 +72,14 @@
 
 /* ── Dark mode overrides ─────────────────────── */
 [data-theme="dark"] {
-  /* خلفيات متسقة مع ثيم التطبيق #03045A */
-  --bg:       #02021E;          /* bgDeep — خلفية رئيسية */
-  --bg-alt:   #08082A;          /* Drawer dark */
-  --surface:  #0D0D35;          /* cardDark */
+  /* خلفيات مطابقة لثيم التطبيق الداكن */
+  --bg:       var(--dark);        /* #0B0918 — خلفية رئيسية */
+  --bg-2:     var(--dark-2);      /* surface البديل */
+  --bg-alt:   var(--dark-2);
+  --surface:  var(--dark-3);      /* cardDark */
+  --brand-deep: var(--dark-3);    /* التدرجات الداكنة تبقى داخل نفس اللوحة */
   --border:   rgba(255,255,255,.08);
-  --border-l: rgba(3,83,164,.25);
+  --border-l: rgba(79,70,229,.25);
   --text:     rgba(255,255,255,.95);
   --text-2:   rgba(255,255,255,.62);
   --text-3:   rgba(255,255,255,.35);
@@ -83,8 +91,8 @@
   --shadow-xl:  0 24px 64px rgba(0,0,0,.60), 0 0 0 1px rgba(255,255,255,.05);
 
   /* Glow للتطبيق */
-  --glow-brand: 0 0 24px rgba(3,83,164,.25), 0 0 0 1px rgba(3,83,164,.15);
-  --glow-sm:    0 4px 20px rgba(3,5,90,.25);
+  --glow-brand: 0 0 24px rgba(79,70,229,.25), 0 0 0 1px rgba(79,70,229,.15);
+  --glow-sm:    0 4px 20px rgba(11,9,24,.25);
 }
 
 /* ── Dark mode card glow ─────────────────────── */
@@ -94,14 +102,14 @@
 }
 [data-theme="dark"] .card:hover {
   transform: translateY(-4px);
-  box-shadow: var(--shadow-md), 0 0 28px rgba(3,83,164,.22);
-  border-color: rgba(3,83,164,.30);
+  box-shadow: var(--shadow-md), 0 0 28px rgba(79,70,229,.22);
+  border-color: rgba(79,70,229,.30);
 }
 
 /* ── Dark icon boxes ─────────────────────────── */
 [data-theme="dark"] .icon-indigo {
-  background: rgba(3,83,164,.18);
-  color: #93c5fd;
+  background: rgba(79,70,229,.18);
+  color: #a5b4fc;
 }
 [data-theme="dark"] .icon-cyan {
   background: rgba(6,182,212,.15);
@@ -110,9 +118,9 @@
 
 /* ── Dark badge ──────────────────────────────── */
 [data-theme="dark"] .badge-brand {
-  background: rgba(3,83,164,.18);
-  border-color: rgba(3,83,164,.30);
-  color: #93c5fd;
+  background: rgba(79,70,229,.18);
+  border-color: rgba(79,70,229,.30);
+  color: #a5b4fc;
 }
 
 /* ── Dark divider ────────────────────────────── */
@@ -122,7 +130,7 @@
 
 /* ── Dark scrollbar ──────────────────────────── */
 [data-theme="dark"] ::-webkit-scrollbar-thumb {
-  background: linear-gradient(#03045A, #0353A4);
+  background: linear-gradient(var(--brand-deep), var(--brand));
 }
 [data-theme="dark"] ::-webkit-scrollbar-track {
   background: #08082A;
@@ -369,19 +377,21 @@ a { color: inherit; text-decoration: none; }
 /* ── Auto dark mode (prefers-color-scheme) ─────── */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg:       #02021E;
-    --bg-alt:   #08082A;
-    --surface:  #0D0D35;
+    --bg:         var(--dark);
+    --bg-2:       var(--dark-2);
+    --bg-alt:     var(--dark-2);
+    --surface:    var(--dark-3);
+    --brand-deep: var(--dark-3);
     --border:   rgba(255,255,255,.08);
-    --border-l: rgba(3,83,164,.25);
+    --border-l: rgba(79,70,229,.25);
     --text:     rgba(255,255,255,.95);
     --text-2:   rgba(255,255,255,.62);
     --text-3:   rgba(255,255,255,.35);
     --shadow-sm:  0 1px 4px rgba(0,0,0,.35);
     --shadow-md:  0 4px 18px rgba(0,0,0,.40), 0 0 0 1px rgba(255,255,255,.04);
     --shadow-lg:  0 12px 40px rgba(0,0,0,.50), 0 0 0 1px rgba(255,255,255,.05);
-    --glow-brand: 0 0 24px rgba(3,83,164,.25);
-    --glow-sm:    0 4px 20px rgba(3,5,90,.25);
+    --glow-brand: 0 0 24px rgba(79,70,229,.25);
+    --glow-sm:    0 4px 20px rgba(11,9,24,.25);
   }
 }
 

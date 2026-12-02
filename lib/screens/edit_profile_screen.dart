@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/api/api_client.dart';
+import '../core/api/outbox.dart';
 import '../core/storage/local_store.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/adaptive.dart';
+import '../data/iraq.dart';
 import '../data/models.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/app_image.dart';
@@ -31,7 +33,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     // لا حساب مسجّل: لا نشغّل تعديل ملف وهمي، بل نعود لشاشة الدخول.
     if (user == null) {
       _user = const AppUser(
-          id: '', name: '', email: '', imageUrl: '', role: AppRole.customer);
+        id: '',
+        name: '',
+        email: '',
+        imageUrl: '',
+        role: AppRole.customer,
+      );
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) context.go('/login');
       });
@@ -58,9 +65,55 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
   Future<void> _save() async {
     if (_nameCtrl.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('الاسم مطلوب'), behavior: SnackBarBehavior.floating));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('الاسم مطلوب'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
       return;
+    }
+    final phone = _phoneCtrl.text.trim();
+    // الحقل اختياري، لكن إن كُتب رقم فلا يُقبل غيره عراقي؛ الخادم يرفض
+    // ما عدا ذلك برسالة لا يستطيع المستخدم تفسيرها.
+    if (phone.isNotEmpty && !isValidIraqiMobile(phone)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('رقم الجوال يجب أن يكون عراقياً: 07 يتبعه تسعة أرقام'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+    final normalizedPhone = phone.isEmpty ? null : normalizeIraqiPhone(phone);
+    // الاسم والهاتف على الخادم (مصدر الحقيقة لبقية الأجهزة والدعم)، والموقع
+    // والصورة تفضيلات جهاز. بلا شبكة تُضاف التعديلات لصف الإرسال.
+    final body = <String, dynamic>{'name': _nameCtrl.text.trim()};
+    if (normalizedPhone != null) body['phone'] = normalizedPhone;
+    String pendingReason = '';
+    try {
+      await ApiClient.patch('/auth/me', body);
+    } on ApiException catch (e) {
+      if (!e.isNetwork) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: AppColors.error,
+          ),
+        );
+        return;
+      }
+      ref
+          .read(outboxProvider.notifier)
+          .enqueue(
+            method: 'PATCH',
+            path: '/auth/me',
+            label: 'تعديل الملف الشخصي',
+            body: body,
+          );
+      pendingReason = ' — حُفظت على الجهاز وتُرسل عند عودة الشبكة';
     }
     final updated = AppUser(
       id: _user.id,
@@ -68,7 +121,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       email: _user.email,
       imageUrl: _imageUrl,
       role: _user.role,
-      phone: _phoneCtrl.text.trim(),
+      phone: normalizedPhone ?? '',
       location: _locationCtrl.text.trim(),
     );
     await ref.read(authProvider.notifier).updateProfile(updated);
@@ -79,10 +132,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       imageUrl: updated.imageUrl,
     );
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('تم حفظ ملفك الشخصي ✅'),
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('تم حفظ ملفك الشخصي$pendingReason'),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.success));
+        backgroundColor: AppColors.success,
+      ),
+    );
     Navigator.pop(context);
   }
 
@@ -110,34 +166,42 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           const SizedBox(height: 18),
           TextField(
             controller: _nameCtrl,
-            decoration:
-                const InputDecoration(labelText: 'الاسم الكامل'),
+            decoration: const InputDecoration(labelText: 'الاسم الكامل'),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _phoneCtrl,
             keyboardType: TextInputType.phone,
             decoration: const InputDecoration(
-                labelText: 'رقم الهاتف', hintText: '07XXXXXXXXX'),
+              labelText: 'رقم الهاتف',
+              hintText: '07XXXXXXXXX',
+            ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _locationCtrl,
             decoration: const InputDecoration(
-                labelText: 'المدينة/المنطقة', hintText: 'بغداد، الكرادة'),
+              labelText: 'المدينة/المنطقة',
+              hintText: 'بغداد، الكرادة',
+            ),
           ),
           const SizedBox(height: 14),
-          Row(children: [
-            Icon(Icons.lock_outline_rounded,
-                size: 14, color: context.mutedText),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
+          Row(
+            children: [
+              Icon(
+                Icons.lock_outline_rounded,
+                size: 14,
+                color: context.mutedText,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
                   'البريد الإلكتروني (${_user.email}) لا يمكن تغييره في هذا الإصدار',
-                  style:
-                      TextStyle(fontSize: 11.5, color: context.mutedText)),
-            ),
-          ]),
+                  style: TextStyle(fontSize: 11.5, color: context.mutedText),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 24),
           SizedBox(
             width: double.infinity,
@@ -159,32 +223,36 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     // تصدير البيانات يتم بطلب عبر البريد — الرد خلال 14 يوماً.
                     final uri = Uri(
                       scheme: 'mailto',
-                      path: 'support@shaghalti.app',
+                      path: 'support@servi.app',
                       queryParameters: {
                         'subject': 'طلب تصدير بياناتي — ${_user.email}',
                         'body':
-                            'السلام عليكم،\nأطلب نسخة من بياناتي المحفوظة في تطبيق شغّالتي.\nالبريد المسجّل: ${_user.email}\nالاسم: ${_user.name}',
+                            'السلام عليكم،\nأطلب نسخة من بياناتي المحفوظة في تطبيق Servi.\nالبريد المسجّل: ${_user.email}\nالاسم: ${_user.name}',
                       },
                     );
+                    final messenger = ScaffoldMessenger.of(context);
                     try {
-                      final ok = await launchUrl(uri,
-                          mode: LaunchMode.externalApplication);
-                      if (!mounted) return;
+                      final ok = await launchUrl(
+                        uri,
+                        mode: LaunchMode.externalApplication,
+                      );
                       if (!ok) throw Exception();
                     } catch (_) {
-                      if (!mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
+                      messenger.showSnackBar(
                         const SnackBar(
                           content: Text(
-                              'افتح تطبيق البريد وأرسل الطلب إلى support@shaghalti.app'),
+                            'افتح تطبيق البريد وأرسل الطلب إلى support@servi.app',
+                          ),
                           behavior: SnackBarBehavior.floating,
                         ),
                       );
                     }
                   },
                   icon: const Icon(Icons.download_rounded, size: 18),
-                  label: const Text('تصدير بياناتي',
-                      style: TextStyle(fontSize: 13)),
+                  label: const Text(
+                    'تصدير بياناتي',
+                    style: TextStyle(fontSize: 13),
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -200,7 +268,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       builder: (ctx) => AlertDialog(
                         title: const Text('حذف الحساب'),
                         content: const Text(
-                            'سيتم حذف حسابك وبياناتك نهائياً من الخادم. هل أنت متأكد؟'),
+                          'سيتم حذف حسابك وبياناتك نهائياً من الخادم. هل أنت متأكد؟',
+                        ),
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.pop(ctx),
@@ -208,18 +277,21 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                           ),
                           FilledButton(
                             style: FilledButton.styleFrom(
-                                backgroundColor: AppColors.error),
+                              backgroundColor: AppColors.error,
+                            ),
                             onPressed: () async {
                               Navigator.pop(ctx);
                               final userId = _user.id;
+                              final messenger = ScaffoldMessenger.of(context);
+                              final router = GoRouter.of(context);
                               try {
                                 await ApiClient.delete('/auth/me');
                               } on ApiException catch (e) {
-                                if (!mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
+                                messenger.showSnackBar(
                                   SnackBar(
                                     content: Text(
-                                        'تعذّر حذف الحساب: ${e.message}'),
+                                      'تعذّر حذف الحساب: ${e.message}',
+                                    ),
                                     backgroundColor: AppColors.error,
                                     behavior: SnackBarBehavior.floating,
                                   ),
@@ -230,7 +302,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                               // مسح الجلسة والبيانات المحلية ثم الخروج.
                               await LocalStore.clearAll();
                               await ref.read(authProvider.notifier).logout();
-                              if (mounted) context.go('/login');
+                              router.go('/login');
                               debugPrint('delete account requested: $userId');
                             },
                             child: const Text('حذف الحساب'),
@@ -240,8 +312,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     );
                   },
                   icon: const Icon(Icons.delete_forever_rounded, size: 18),
-                  label: const Text('حذف الحساب',
-                      style: TextStyle(fontSize: 13)),
+                  label: const Text(
+                    'حذف الحساب',
+                    style: TextStyle(fontSize: 13),
+                  ),
                 ),
               ),
             ],

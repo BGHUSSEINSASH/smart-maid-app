@@ -1,0 +1,132 @@
+import { Pool } from 'pg';
+import fs from 'fs';
+import path from 'path';
+
+/**
+ * طبقة PostgreSQL — تُحمّل كل البيانات في الذاكرة عند الإقلاع، وتكتب
+ * التغييرات فوراً عند كل persist(). الواجهة المتزامنة تبقى كما هي حتى
+ * لا تتغير 62 نقطة الاستدعاء في المسارات.
+ *
+ * إن لم يُضبط DATABASE_URL: يعمل التطبيق على ملف JSON محلي (تطوير فقط).
+ */
+const databaseUrl = process.env.DATABASE_URL ?? '';
+export const isPostgres = databaseUrl.trim().length > 0;
+
+const pool = isPostgres
+  ? new Pool({
+      connectionString: databaseUrl,
+      ssl: process.env.PGSSLMODE === 'disable' ? false : { rejectUnauthorized: false },
+      max: 5,
+      idleTimeoutMillis: 30000,
+    })
+  : null;
+
+export type Snapshot = Record<string, unknown>;
+const TABLES = [
+  'users',
+  'workers',
+  'bookings',
+  'messages',
+  'wallet_transactions',
+  'loyalty',
+  'loyalty_coupons',
+  'reviews',
+  'addresses',
+  'notifications',
+  'tickets',
+  'blocks',
+  'review_reports',
+  'holidays',
+  'escrow_holds',
+] as const;
+
+/** إنشاء الجداول إن لم تكن موجودة (id نصي + بيانات JSON). */
+async function ensureSchema(): Promise<void> {
+  if (!pool) return;
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS app_state (
+      collection TEXT PRIMARY KEY,
+      payload   JSONB NOT NULL DEFAULT '[]'::jsonb,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `);
+}
+
+/** تحميل كل المجموعات من قاعدة البيانات إلى خريطة تُعيدها الدولة. */
+export async function loadState(): Promise<Record<string, unknown> | null> {
+  if (!pool) return null;
+  await ensureSchema();
+  const res = await pool.query<{ collection: string; payload: unknown }>(
+    'SELECT collection, payload FROM app_state',
+  );
+  const out: Snapshot = {};
+  for (const row of res.rows) out[row.collection] = row.payload;
+  return out;
+}
+
+/** كتابة المجموعات كلها في معاملة واحدة (ضمان الاتساق). */
+export async function saveState(snapshot: unknown): Promise<void> {
+  if (!pool) return;
+  await ensureSchema();
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    for (const [collection, payload] of Object.entries(
+      snapshot as Record<string, unknown>,
+    )) {
+      await client.query(
+        `INSERT INTO app_state (collection, payload, updated_at)
+         VALUES ($1, $2::jsonb, now())
+         ON CONFLICT (collection) DO UPDATE
+           SET payload = EXCLUDED.payload, updated_at = now()`,
+        [collection, JSON.stringify(payload)],
+      );
+    }
+    await client.query('COMMIT');
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
+/** انتظار كل الكتابات المعلّقة — يُستدعى قبل إرسال الاستجابة. */
+let writeChain: Promise<void> = Promise.resolve();
+let pendingWrites = 0;
+
+export function queuePersist(build: () => unknown): void {
+  if (!pool) {
+    // التطوير المحلي: ملف JSON كما كان.
+    try {
+      const dataFile =
+        process.env.DATA_FILE ?? path.join(process.cwd(), 'data', 'db.json');
+      fs.mkdirSync(path.dirname(dataFile), { recursive: true });
+      fs.writeFileSync(`${dataFile}.tmp`, JSON.stringify(build(), null, 2), 'utf8');
+      fs.renameSync(`${dataFile}.tmp`, dataFile);
+    } catch (e) {
+      // eslint-disable-next-line no-console
+      console.error('Failed to persist database to file:', e);
+    }
+    return;
+  }
+  pendingWrites += 1;
+  writeChain = writeChain.then(async () => {
+    try {
+      await saveState(build());
+    } catch (e) {
+      // eslint-disable-next-line no-console
+      console.error('Failed to persist database to PostgreSQL:', e);
+    } finally {
+      pendingWrites -= 1;
+    }
+  });
+}
+
+export async function flushWrites(): Promise<void> {
+  await writeChain;
+}
+
+export async function closeDb(): Promise<void> {
+  if (pool) await pool.end();
+}

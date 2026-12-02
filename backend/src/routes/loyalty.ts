@@ -30,13 +30,13 @@ const redeemSchema = z.object({
 router.post('/redeem', requireAuth, (req: AuthedRequest, res) => {
   const parsed = redeemSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ message: 'Invalid payload' });
+    res.status(400).json({ message: 'بيانات غير صحيحة' });
     return;
   }
   const cost = Math.round(parsed.data.discount * POINTS_PER_UNIT);
   const record = loyaltyByUser.get(req.user!.id);
   if (!record || cost > record.points) {
-    res.status(400).json({ message: 'Not enough points' });
+    res.status(400).json({ message: 'نقاطك غير كافية لهذا العرض' });
     return;
   }
   record.points -= cost;

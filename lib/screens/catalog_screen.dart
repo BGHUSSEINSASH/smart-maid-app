@@ -1,95 +1,179 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme/app_theme.dart';
+import '../data/catalog.dart';
+import '../providers/currency_provider.dart';
+import '../widgets/app_icons.dart';
 
-class CatalogScreen extends StatelessWidget {
+class CatalogScreen extends ConsumerStatefulWidget {
   const CatalogScreen({super.key});
 
   @override
+  ConsumerState<CatalogScreen> createState() => _CatalogScreenState();
+}
+
+class _CatalogScreenState extends ConsumerState<CatalogScreen> {
+  /// hydrate() هو مسار التحميل الحقيقي للكتالوج (يغذّي Catalog.workors من
+  /// `GET /workers/search`)؛ يخلط ApiException.message في loadError بدل
+  /// رميها، فالسحب يعيد المحاولة ويعرض السبب إن فشل — بلا ابتلاع.
+  Future<void> _refresh() async {
+    await Catalog.hydrate();
+    if (mounted) setState(() {});
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final currency = ref.watch(currencyProvider);
+    // الأسعار الحقيقية وحدها: كل خدمة إضافية بسعرها المخزّن، معروضة بعملة
+    // المستخدم. أي قائمة أسعار ثابتة أخرى في هذه الشاشة كانت أرقاماً مختلقة.
+    final sections = <_CatalogSection>[
+      _CatalogSection(
+        title: 'الأسعار',
+        subtitle: 'الخدمات الإضافية بسعرها المعلن',
+        items: [
+          'سعر الساعة على صفحة كل عاملة، ويُعرض بالدولار أو الدينار',
+          for (final e in Catalog.extraServices)
+            '${e.name} — ${currency.format(e.priceUsd)}',
+        ],
+      ),
+      ..._sections,
+    ];
+
+    final loadError = Catalog.loadError;
+
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(title: const Text('الخدمات المتاحة')),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: _sections.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(height: 14),
-        itemBuilder: (context, index) {
-          if (index == 0) {
-            return _HeroCard(totalCount: 110);
-          }
+      body: Semantics(
+        label: 'اسحب للتحديث',
+        child: RefreshIndicator(
+          color: AppColors.primary,
+          onRefresh: _refresh,
+          child: ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            // آخر خطأ تحميل إن وُجد — لا يُعرض على اللانهاية لكن السحب
+            // يعيد المحاولة ويحدّث هذه الرسالة.
+            itemCount: sections.length + 1 + (loadError == null ? 0 : 1),
+            separatorBuilder: (_, _) => const SizedBox(height: 14),
+            itemBuilder: (context, index) {
+              if (index == 0) return const _HeroCard();
+              if (loadError != null && index == sections.length + 1) {
+                return _HydrateFailure(message: loadError, onRetry: _refresh);
+              }
+              final section = sections[index - 1];
 
-          final section = _sections[index - 1];
-
-          return Card(
-            color: AppColors.panel,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: AppRadii.card,
-              side: const BorderSide(color: AppColors.border),
-            ),
-            child: ExpansionTile(
-              tilePadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 8,
-              ),
-              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              iconColor: AppColors.primary,
-              collapsedIconColor: AppColors.muted,
-              title: Text(
-                section.title,
-                style: const TextStyle(
-                  color: AppColors.ink,
-                  fontWeight: FontWeight.w800,
+              return Card(
+                color: AppColors.panel,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: AppRadii.card,
+                  side: const BorderSide(color: AppColors.border),
                 ),
-              ),
-              subtitle: Text(
-                section.subtitle,
-                style: const TextStyle(color: AppColors.muted),
-              ),
-              children: [
-                const SizedBox(height: 6),
-                ...section.items.map(
-                  (item) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          margin: const EdgeInsets.only(top: 7, right: 10),
-                          decoration: const BoxDecoration(
-                            color: AppColors.primary,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        Expanded(
-                          child: Text(
-                            item,
-                            style: const TextStyle(
-                              color: AppColors.ink,
-                              height: 1.45,
-                            ),
-                          ),
-                        ),
-                      ],
+                child: ExpansionTile(
+                  tilePadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  iconColor: AppColors.primary,
+                  collapsedIconColor: AppColors.muted,
+                  title: Text(
+                    section.title,
+                    style: const TextStyle(
+                      color: AppColors.ink,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
+                  subtitle: Text(
+                    section.subtitle,
+                    style: const TextStyle(color: AppColors.muted),
+                  ),
+                  children: [
+                    const SizedBox(height: 6),
+                    ...section.items.map(
+                      (item) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              margin: const EdgeInsets.only(top: 7, right: 10),
+                              decoration: const BoxDecoration(
+                                color: AppColors.primary,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                item,
+                                style: const TextStyle(
+                                  color: AppColors.ink,
+                                  height: 1.45,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// آخر خطأ تحميل من الخادم — مع زر إعادة، لأن السحب وحده غير مكتشَف.
+class _HydrateFailure extends StatelessWidget {
+  const _HydrateFailure({required this.message, required this.onRetry});
+
+  final String message;
+  final Future<void> Function() onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.panel,
+        borderRadius: AppRadii.card,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.wifi_off_rounded,
+            color: AppColors.warning,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(
+                color: AppColors.muted,
+                fontSize: 12,
+                height: 1.5,
+              ),
             ),
-          );
-        },
+          ),
+          TextButton(onPressed: onRetry, child: const Text('إعادة المحاولة')),
+        ],
       ),
     );
   }
 }
 
 class _HeroCard extends StatelessWidget {
-  final int totalCount;
-
-  const _HeroCard({required this.totalCount});
+  const _HeroCard();
 
   @override
   Widget build(BuildContext context) {
@@ -110,7 +194,7 @@ class _HeroCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
             ),
             child: const Icon(
-              Icons.cleaning_services_rounded,
+              AppIcons.cleaning,
               color: AppColors.primary,
               size: 30,
             ),
@@ -130,7 +214,8 @@ class _HeroCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'استعرض $totalCount خدمة مرتبة حسب الفئات',
+                  '${Catalog.categories.length} أصناف أساسية و'
+                  '${Catalog.extraServices.length} خدمات إضافية بأسعارها المعلنة',
                   style: const TextStyle(color: AppColors.muted),
                 ),
               ],
@@ -142,9 +227,9 @@ class _HeroCard extends StatelessWidget {
               color: AppColors.aquaSoft,
               borderRadius: AppRadii.pill,
             ),
-            child: const Text(
-              '110 خدمة',
-              style: TextStyle(
+            child: Text(
+              '${Catalog.categories.length + Catalog.extraServices.length} خدمة',
+              style: const TextStyle(
                 color: AppColors.aquaStrong,
                 fontWeight: FontWeight.w800,
               ),
@@ -173,48 +258,29 @@ const List<_CatalogSection> _sections = [
     title: 'الخدمات',
     subtitle: 'الخدمات الأساسية والمتقدمة',
     items: [
-      'تنظيف المنزل الشامل',
-      'تنظيف المطبخ المتقدم',
-      'تنظيف الحمام العميق',
-      'تنظيف النوافذ والزجاج',
-      'تنظيف السجاد والموكيت',
-      'تلميع الأرضيات',
-      'تنظيف التكييف والفلاتر',
-      'غسيل الملابس والكي',
-      'تنظيف الثلاجة والفرن',
-      'تنظيف المفروشات والأثاث',
-    ],
-  ),
-  _CatalogSection(
-    title: 'الأسعار',
-    subtitle: 'باقات وأسعار مرنة',
-    items: [
-      'تنظيف شامل: 150 ريال',
-      'تنظيف معيار: 100 ريال',
-      'تنظيف أسبوعي: 280 ريال',
-      'تنظيف شهري: 500 ريال',
-      'تنظيف المطبخ: 60 ريال',
-      'تنظيف الحمام: 50 ريال',
-      'غسيل الملابس: 40 ريال',
-      'تنظيف النوافذ: 80 ريال',
-      'تنظيف السجاد: 120 ريال',
-      'خدمة إضافية: 25 ريال',
+      'تنظيف منزلي',
+      'رعاية أطفال',
+      'طبخ منزلي',
+      'رعاية مسنين',
+      'تنظيف عميق',
+      'تنظيف المكاتب',
+      'هذه أصناف البحث نفسها؛ العاملة تختار ما تقدّمه منها عند إنشاء ملفها',
     ],
   ),
   _CatalogSection(
     title: 'التوفرية',
     subtitle: 'أوقات مرنة وخدمة يومية',
     items: [
-      'متوفر يومياً من 8 ص إلى 8 م',
-      'خدمة في أيام الويكند',
+      'حجوزات من الثامنة صباحاً حتى الخامسة مساءً',
+      'السبت إلى الخميس: أيام العمل',
+      'الجمعة راحة أسبوعية للعاملات',
       'حجز في نفس اليوم متاح',
       'توفر عند الطلب الطارئ',
       'جدول زمني مرن حسب احتياجك',
-      'تواجد في 6 أيام أسبوعياً',
       'وقت تقديري للخدمة: 2-4 ساعات',
       'إمكانية تمديد الخدمة بطلب إضافي',
       'حجز للشهر القادم مفتوح',
-      'أولويات حجز للعملاء المميزين',
+      'نقاطك تُستبدل بخصم على الحجوزات',
     ],
   ),
   _CatalogSection(
@@ -223,10 +289,8 @@ const List<_CatalogSection> _sections = [
     items: [
       'يظهر متوسط التقييم لكل عاملة على صفحتها',
       'التقييمات من عملاء حقيقيين بعد إتمام الخدمة',
-      'إمكانية رفع صور مع التقييم',
-      'لا يمكن حذف تقييم سلبية بعد نشرها',
-      'البلاغات تُراجع من فريق الجودة',
       'تقييم 1 إلى 5 نجوم مع تعليق نصي',
+      'يمكنك الإبلاغ عن أي تقييم مخالف من داخل الصفحة',
       'عرض تقييمات كل عاملة منفصلة',
       'تصفية العاملات حسب أعلى تقييم',
       'الشفافية: التقييم مرتبط بحجز مكتمل فقط',
@@ -246,7 +310,7 @@ const List<_CatalogSection> _sections = [
       'سجل الحجوزات السابقة والمستقبلة',
       'ملاحظات إضافية للخدمة الخاصة',
       'حجوزات متكررة: أسبوعياً أو شهرياً',
-      'تأكيد دخول موظفة للمنزل',
+      'تأكيد دخول العاملة للمنزل',
     ],
   ),
   _CatalogSection(
@@ -267,7 +331,7 @@ const List<_CatalogSection> _sections = [
     title: 'أنواع التنظيف',
     subtitle: 'خدمات مخصصة حسب المكان',
     items: [
-      'تنظيف الفلل والقصور',
+      'تنظيف الفلل والبيوت',
       'تنظيف الشقق والأدوار',
       'تنظيف المكاتب والشركات',
       'تنظيف المدارس والمؤسسات',
@@ -280,33 +344,31 @@ const List<_CatalogSection> _sections = [
     ],
   ),
   _CatalogSection(
-    title: 'الخبرة',
-    subtitle: 'فريق مدرّب وموثوق',
+    title: 'التحقق',
+    subtitle: 'ما تثبته المنصة قبل نشر العاملة',
     items: [
-      'أكثر من 8 سنوات بالخدمة',
-      'متدربة على أحدث الطرق',
-      'شهادات تدريب معترف بها',
-      'خبرة مع عائلات VIP',
-      'تعامل مع حالات خاصة واحتياجات',
-      'معرفة بالمنظفات الآمنة والصحية',
-      'سرعة وكفاءة في التنظيف',
-      'احترام الخصوصية والأمان',
-      'تدريب مستمر كل 3 أشهر',
-      'فريق متعاون واحترافي',
+      'بطاقة وطنية عراقية تُرفع من شاشة التحقق',
+      'رقم الجوال يُتحقق منه بصيغة 07xxxxxxxxx',
+      'سنوات الخبرة تُصرّح بها العاملة نفسها في ملفها',
+      'التقييم لا يظهر إلا بعد حجز مكتمل',
+      'إدارة المنصة تستطيع تعليق الحساب عند المخالفة',
+      'يمكنك الإبلاغ عن أي سلوك مخالف من المحادثة',
+      'ملف العاملة يعرض المدينة والصنف والسعر',
+      'الحجوزات والرسائل محفوظة إلى حين حذف الحساب',
     ],
   ),
   _CatalogSection(
     title: 'المناطق',
     subtitle: 'التغطية الجغرافية',
     items: [
-      'بغداد: جميع الأحياء',
-      'البصرة: المركز والمنطقة الخضراء',
-      'الموصل والأنبار',
-      'كربلاء والنجف',
-      'أربيل ودهوك',
-      'الكرادة والمنصور والزيونة',
-      'توسع دائم لمناطق جديدة',
-      'خدمة في الضواحي والقرى',
+      'التغطية تُعرف من صفحة العاملة: مدينتها وأحياءها',
+      'فلتر المدن يغطي مراكز المحافظات العراقية',
+      'بغداد: الكرادة والمنصور وزيونة والدورة وغيرها',
+      'البصرة والناصرية والعمارة',
+      'النجف وكربلاء والديوانية والسماوة',
+      'أربيل والسليمانية ودهوك',
+      'الموصل وتكريت وبعقوبة والرمادي',
+      'بحث داخل المدينة بالحي أو بالمنطقة',
     ],
   ),
   _CatalogSection(
@@ -324,7 +386,7 @@ const List<_CatalogSection> _sections = [
     title: 'الدعم',
     subtitle: 'التواصل معنا',
     items: [
-      'البريد: support@shaghalti.app',
+      'البريد: support@servi.app',
       'مراجعة البلاغات خلال 24 ساعة',
       'حذف الحساب من الإعدادات أو بالبريد',
       'برنامج النقاط والحوافز',

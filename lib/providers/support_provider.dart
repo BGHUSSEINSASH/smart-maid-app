@@ -29,16 +29,15 @@ class SupportTicket {
     String? category,
     TicketPriority? priority,
     TicketStatus? status,
-  }) =>
-      SupportTicket(
-        id: id,
-        subject: subject ?? this.subject,
-        description: description ?? this.description,
-        category: category ?? this.category,
-        priority: priority ?? this.priority,
-        status: status ?? this.status,
-        createdAt: createdAt,
-      );
+  }) => SupportTicket(
+    id: id,
+    subject: subject ?? this.subject,
+    description: description ?? this.description,
+    category: category ?? this.category,
+    priority: priority ?? this.priority,
+    status: status ?? this.status,
+    createdAt: createdAt,
+  );
 }
 
 class TicketsNotifier extends StateNotifier<List<SupportTicket>> {
@@ -57,5 +56,5 @@ class TicketsNotifier extends StateNotifier<List<SupportTicket>> {
 
 final ticketsProvider =
     StateNotifierProvider<TicketsNotifier, List<SupportTicket>>(
-  (ref) => TicketsNotifier(),
-);
+      (ref) => TicketsNotifier(),
+    );

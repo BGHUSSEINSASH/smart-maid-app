@@ -1,6 +1,7 @@
 "use client";
 import { useLocale } from "next-intl";
 import { useState } from "react";
+import Icon, { type IconName } from "../../../components/ui/Icon";
 
 export default function AppDemoPage() {
   const locale = useLocale();
@@ -9,9 +10,9 @@ export default function AppDemoPage() {
   const [view, setView] = useState<"mobile" | "tablet" | "fullscreen">("mobile");
 
   const sizes = {
-    mobile:     { w: 393,  h: 852,  label: ar ? "📱 هاتف"  : "📱 Phone"  },
-    tablet:     { w: 768,  h: 1024, label: ar ? "📟 تابلت" : "📟 Tablet" },
-    fullscreen: { w: 0,    h: 0,    label: ar ? "🖥️ ملء الشاشة" : "🖥️ Fullscreen" },
+    mobile:     { w: 393,  h: 852,  icon: "phone",      label: ar ? "هاتف" : "Phone" },
+    tablet:     { w: 768,  h: 1024, icon: "monitor",    label: ar ? "تابلت" : "Tablet" },
+    fullscreen: { w: 0,    h: 0,    icon: "arrowRight", label: ar ? "ملء الشاشة" : "Fullscreen" },
   };
 
   // ── وضع ملء الشاشة ─────────────────────────────────────────────────
@@ -28,10 +29,10 @@ export default function AppDemoPage() {
         }}>
           {/* شعار */}
           <div style={{ display:"flex", alignItems:"center", gap:10 }}>
-            <img src="/icon-192.png" alt="شغّالتي" width={30} height={30}
+            <img src="/icon-192.png" alt="Servi" width={30} height={30}
               style={{ borderRadius:8 }} />
             <span style={{ fontWeight:900, color:"#fff", fontSize:"1rem" }}>
-              {ar ? "شغّالتي" : "Shaghalti"}
+              {ar ? "Servi" : "Servi"}
             </span>
             <span style={{
               background:"rgba(6,182,212,.18)", border:"1px solid rgba(6,182,212,.35)",
@@ -49,7 +50,11 @@ export default function AppDemoPage() {
                 border:"1px solid rgba(255,255,255,.15)",
                 background:"transparent", color:"rgba(255,255,255,.6)",
                 cursor:"pointer", fontSize:".78rem", fontWeight:600,
-              }}>{sizes[v].label}</button>
+                display:"inline-flex", alignItems:"center", gap:6,
+              }}>
+                <Icon name={sizes[v].icon as IconName} size={13} />
+                {sizes[v].label}
+              </button>
             ))}
             <a href={`/${locale}`} style={{
               padding:".3rem .8rem", borderRadius:8,
@@ -66,7 +71,7 @@ export default function AppDemoPage() {
           style={{ flex:1, border:"none", width:"100%", height:"100%" }}
           onLoad={() => setLoaded(true)}
           allow="camera; microphone; geolocation; clipboard-write"
-          title="شغّالتي App"
+          title="Servi App"
         />
       </div>
     );
@@ -77,7 +82,7 @@ export default function AppDemoPage() {
   return (
     <div style={{
       minHeight:"100dvh",
-      background:"linear-gradient(160deg, #02021E 0%, #03045A 50%, #02021E 100%)",
+      background:"linear-gradient(160deg, #02021E 0%, var(--brand-deep) 50%, #02021E 100%)",
       position:"relative", overflow:"hidden",
       fontFamily:"Cairo, Sora, sans-serif",
     }}>
@@ -127,16 +132,16 @@ export default function AppDemoPage() {
 
           <div style={{ width:1, height:20, background:"rgba(255,255,255,.1)" }} />
 
-          {/* شعار شغّالتي */}
+          {/* شعار Servi */}
           <div style={{ display:"flex", alignItems:"center", gap:10 }}>
-            <img src="/logo.png" alt="شغّالتي" width={34} height={34}
-              style={{ borderRadius:10, boxShadow:"0 4px 12px rgba(3,5,90,.3)" }} />
+            <img src="/logo.png" alt="Servi" width={34} height={34}
+              style={{ borderRadius:10, boxShadow:"0 4px 12px rgba(11,9,24,.3)" }} />
             <div>
               <div style={{ fontWeight:900, color:"#fff", fontSize:".95rem", lineHeight:1 }}>
-                {ar ? "شغّالتي" : "Shaghalti"}
+                {ar ? "Servi" : "Servi"}
               </div>
               <div style={{ fontSize:".65rem", color:"rgba(255,255,255,.4)", lineHeight:1.2 }}>
-                SmartMaid
+                {ar ? "نسخة المتصفح" : "Browser build"}
               </div>
             </div>
             <span style={{
@@ -155,10 +160,14 @@ export default function AppDemoPage() {
                 padding:".38rem .85rem", borderRadius:10,
                 fontSize:".78rem", fontWeight:700, cursor:"pointer",
                 transition:"all .2s",
-                background: view===v ? "rgba(3,83,164,.35)" : "transparent",
-                border: `1px solid ${view===v ? "rgba(3,83,164,.55)" : "rgba(255,255,255,.1)"}`,
-                color: view===v ? "#93c5fd" : "rgba(255,255,255,.45)",
-              }}>{sizes[v].label}</button>
+                background: view===v ? "rgba(79,70,229,.35)" : "transparent",
+                border: `1px solid ${view===v ? "rgba(79,70,229,.55)" : "rgba(255,255,255,.1)"}`,
+                color: view===v ? "#a5b4fc" : "rgba(255,255,255,.45)",
+                display:"inline-flex", alignItems:"center", gap:6,
+              }}>
+                <Icon name={sizes[v].icon as IconName} size={13} />
+                {sizes[v].label}
+              </button>
             ))}
           </div>
         </div>
@@ -176,10 +185,10 @@ export default function AppDemoPage() {
           {/* شعار كبير */}
           <div style={{ display:"flex", justifyContent:"center", marginBottom:20 }}>
             <div style={{ position:"relative" }}>
-              <img src="/icon-192.png" alt="شغّالتي" width={80} height={80}
+              <img src="/icon-192.png" alt="Servi" width={80} height={80}
                 style={{
                   borderRadius:22,
-                  boxShadow:"0 20px 50px rgba(3,5,90,.6), 0 0 0 1px rgba(255,255,255,.08)",
+                  boxShadow:"0 20px 50px rgba(11,9,24,.6), 0 0 0 1px rgba(255,255,255,.08)",
                 }} />
               <div style={{
                 position:"absolute", inset:-1,
@@ -198,12 +207,12 @@ export default function AppDemoPage() {
                   background:"linear-gradient(135deg,#60a5fa,#93c5fd)",
                   WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent",
                   backgroundClip:"text",
-                }}>شغّالتي</span> الآن</>
+                }}>Servi</span> الآن</>
               : <>Try <span style={{
                   background:"linear-gradient(135deg,#60a5fa,#93c5fd)",
                   WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent",
                   backgroundClip:"text",
-                }}>Shaghalti</span> Now</>
+                }}>Servi</span> Now</>
             }
           </h1>
 
@@ -212,8 +221,8 @@ export default function AppDemoPage() {
             maxWidth:520, marginInline:"auto", lineHeight:1.75,
           }}>
             {ar
-              ? "جرّب التطبيق كاملاً مباشرة من متصفحك — بحث ذكي، حجز، إدارة، بدون تحميل"
-              : "Try the full app from your browser — AI search, booking, admin panel, no download needed"}
+              ? "جرّب التطبيق من متصفحك مباشرة — بحث، حجز، محادثة، وفواتير، بدون تحميل"
+              : "Run the app in your browser — search, booking, chat and invoices, no download needed"}
           </p>
 
           {/* تلميح الحسابات */}
@@ -223,7 +232,7 @@ export default function AppDemoPage() {
             background:"rgba(255,255,255,.06)", border:"1px solid rgba(255,255,255,.1)",
             fontSize:".78rem", color:"rgba(255,255,255,.5)",
           }}>
-            💡 {ar ? "اضغط 'دخول سريع' داخل التطبيق" : "Tap 'Quick Login' inside the app"}
+            {ar ? "يمكنك إنشاء حساب جديد داخل المعاينة لتجربة الحجز" : "You can create an account inside the preview to try booking"}
           </div>
         </div>
 
@@ -273,16 +282,16 @@ export default function AppDemoPage() {
                   position:"absolute", inset:0, zIndex:20,
                   display:"flex", flexDirection:"column",
                   alignItems:"center", justifyContent:"center",
-                  background:"linear-gradient(160deg,#02021E,#03045A)",
+                  background:"linear-gradient(160deg,#02021E,var(--brand-deep))",
                 }}>
                   <img src="/icon-192.png" alt="" width={72} height={72}
                     style={{
                       borderRadius:20, marginBottom:20,
-                      boxShadow:"0 12px 40px rgba(3,5,90,.5)",
+                      boxShadow:"0 12px 40px rgba(11,9,24,.5)",
                       animation:"iconPulse 1.8s ease-in-out infinite",
                     }} />
                   <div style={{ fontSize:"1rem", fontWeight:700, color:"rgba(255,255,255,.8)", marginBottom:6 }}>
-                    {ar ? "شغّالتي" : "Shaghalti"}
+                    {ar ? "Servi" : "Servi"}
                   </div>
                   <div style={{ fontSize:".82rem", color:"rgba(255,255,255,.45)", marginBottom:20 }}>
                     {ar ? "جارٍ تحميل التطبيق..." : "Loading app..."}
@@ -293,7 +302,7 @@ export default function AppDemoPage() {
                   }}>
                     <div style={{
                       height:"100%", borderRadius:99,
-                      background:"linear-gradient(90deg,#03045A,#0353A4,#03045A)",
+                      background:"linear-gradient(90deg,var(--brand-deep),var(--brand),var(--brand-deep))",
                       backgroundSize:"200% 100%",
                       animation:"loadShimmer 1.4s ease-in-out infinite",
                     }} />
@@ -306,7 +315,7 @@ export default function AppDemoPage() {
                 style={{ width:"100%", height:"100%", border:"none", display:"block" }}
                 onLoad={() => setLoaded(true)}
                 allow="camera; microphone; geolocation; clipboard-write"
-                title={ar ? "شغّالتي" : "Shaghalti App"}
+                title={ar ? "Servi" : "Servi App"}
               />
             </div>
           </div>
@@ -328,14 +337,17 @@ export default function AppDemoPage() {
             textAlign:"center", color:"rgba(255,255,255,.35)",
             fontSize:".82rem", marginBottom:"1rem",
           }}>
-            {ar ? "🔑 حسابات تجريبية" : "🔑 Demo Accounts"}
+            <span style={{ display:"inline-flex", alignItems:"center", gap:6 }}>
+              <Icon name="key" size={14} />
+              {ar ? "حسابات تجريبية" : "Demo accounts"}
+            </span>
           </p>
           <div style={{ display:"flex", flexWrap:"wrap", justifyContent:"center", gap:12 }}>
             {[
-              { role: ar ? "👤 عميل"   : "👤 Customer", color:"#3B82F6", hint: ar ? "حجز خدمات" : "Book services" },
-              { role: ar ? "👩 عاملة"  : "👩 Maid",     color:"#8B5CF6", hint: ar ? "إدارة جدول" : "Manage schedule" },
-              { role: ar ? "🏢 شركة"   : "🏢 Company",  color:"#06B6D4", hint: ar ? "لوحة تحكم" : "Dashboard" },
-              { role: ar ? "🛡️ إدارة"  : "🛡️ Admin",    color:"#10B981", hint: ar ? "تحكم كامل" : "Full control" },
+              { ic:"user",      role: ar ? "عميل"  : "Customer", color:"#3B82F6", hint: ar ? "حجز خدمات" : "Book services" },
+              { ic:"broom",     role: ar ? "عاملة" : "Worker",   color:"#8B5CF6", hint: ar ? "إدارة جدول" : "Manage schedule" },
+              { ic:"building",  role: ar ? "شركة"  : "Company",  color:"#06B6D4", hint: ar ? "لوحة تحكم" : "Dashboard" },
+              { ic:"shield",    role: ar ? "إدارة" : "Admin",    color:"#10B981", hint: ar ? "تحكم كامل" : "Full control" },
             ].map(item => (
               <div key={item.role} style={{
                 padding:".7rem 1.3rem", borderRadius:14,
@@ -343,6 +355,9 @@ export default function AppDemoPage() {
                 border:`1px solid ${item.color}30`,
                 textAlign:"center", minWidth:110,
               }}>
+                <div style={{ display:"flex", justifyContent:"center", marginBottom:4 }}>
+                  <Icon name={item.ic as IconName} size={16} style={{ color:item.color }} />
+                </div>
                 <div style={{ fontSize:".95rem", fontWeight:800, color:item.color, marginBottom:3 }}>
                   {item.role}
                 </div>
@@ -361,10 +376,10 @@ export default function AppDemoPage() {
           </p>
           <div style={{ display:"flex", justifyContent:"center", gap:10, flexWrap:"wrap" }}>
             <a
-              href="https://github.com/BGHUSSEINSASH/smartmaid-app/releases/download/v1.0.0/SmartMaid-v1.0.0-arm64-NewLogo.apk"
+              href="https://github.com/BGHUSSEINSASH/smartmaid-app/releases/latest/download/app-arm64-v8a-release.apk"
               style={{
                 display:"flex", alignItems:"center", gap:8,
-                background:"#fff", color:"#03045A",
+                background:"#fff", color:"var(--brand-deep)",
                 padding:".7rem 1.5rem", borderRadius:12,
                 fontWeight:800, textDecoration:"none", fontSize:".88rem",
                 boxShadow:"0 8px 24px rgba(0,0,0,.3)",
@@ -376,7 +391,7 @@ export default function AppDemoPage() {
               {ar ? "Android APK" : "Android APK"}
             </a>
             <a
-              href="https://github.com/BGHUSSEINSASH/smartmaid-app/releases/tag/v1.0.0"
+              href="https://github.com/BGHUSSEINSASH/smartmaid-app/releases/latest"
               style={{
                 display:"flex", alignItems:"center", gap:8,
                 background:"rgba(255,255,255,.08)",
@@ -402,12 +417,12 @@ export default function AppDemoPage() {
           gap:12, maxWidth:700, width:"100%",
         }}>
           {[
-            { icon:"🧹", title: ar?"حجز مرن":"Flexible Booking"  },
-            { icon:"💬", title: ar?"محادثة داخل الحجز":"In-booking Chat" },
-            { icon:"⭐", title: ar?"تقييم بعد الخدمة":"Post-service Reviews" },
-            { icon:"🧾", title: ar?"فاتورة PDF":"PDF Invoice"      },
-            { icon:"🎁", title: ar?"نقاط وعروض":"Points & Offers"  },
-            { icon:"🛡️", title: ar?"حماية وإبلاغ":"Safety & Reports" },
+            { icon:"broom", title: ar?"حجز مرن":"Flexible Booking"  },
+            { icon:"chat", title: ar?"محادثة داخل الحجز":"In-booking Chat" },
+            { icon:"star", title: ar?"تقييم بعد الخدمة":"Post-service Reviews" },
+            { icon:"invoice", title: ar?"فاتورة PDF":"PDF Invoice"      },
+            { icon:"gift", title: ar?"نقاط وعروض":"Points & Offers"  },
+            { icon:"shield", title: ar?"حماية وإبلاغ":"Safety & Reports" },
           ].map(f => (
             <div key={f.icon} style={{
               padding:".85rem", borderRadius:14,
@@ -415,7 +430,9 @@ export default function AppDemoPage() {
               border:"1px solid rgba(255,255,255,.07)",
               textAlign:"center",
             }}>
-              <div style={{ fontSize:"1.4rem", marginBottom:6 }}>{f.icon}</div>
+              <div style={{ display:"flex", justifyContent:"center", marginBottom:6, color:"#a5b4fc" }}>
+                <Icon name={f.icon as IconName} size={20} />
+              </div>
               <div style={{ fontSize:".8rem", fontWeight:700, color:"rgba(255,255,255,.7)" }}>
                 {f.title}
               </div>

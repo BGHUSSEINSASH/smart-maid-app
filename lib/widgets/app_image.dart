@@ -21,27 +21,56 @@ class AppImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final background = context.isDark
+        ? Colors.white10
+        : const Color(0xFFE9EDF7);
+
+    // الخادم يرسل imageUrl فارغاً لمعظم العاملات؛ بناء CachedNetworkImage
+    // على رابط فارغ يفتح قاعدة بيانات الكاش ثم يفشل — Placeholder يكفي.
+    if (url.isEmpty || !url.startsWith('http')) {
+      return _frame(
+        background,
+        Icon(
+          Icons.person_rounded,
+          size: height * 0.45,
+          color: context.isDark ? Colors.white38 : AppColors.muted,
+        ),
+      );
+    }
+
     final image = CachedNetworkImage(
       imageUrl: url,
       width: width,
       height: height,
       fit: fit,
-      placeholder: (_, _) => Container(
-        width: width,
-        height: height,
-        color: context.isDark ? Colors.white10 : const Color(0xFFE9EDF7),
-      ),
+      placeholder: (_, _) =>
+          Container(width: width, height: height, color: background),
       errorWidget: (_, _, _) => Container(
         width: width,
         height: height,
-        color: context.isDark ? Colors.white10 : const Color(0xFFE9EDF7),
-        child: Icon(Icons.person_rounded,
-            size: height * 0.45,
-            color: context.isDark ? Colors.white38 : AppColors.muted),
+        color: background,
+        child: Icon(
+          Icons.person_rounded,
+          size: height * 0.45,
+          color: context.isDark ? Colors.white38 : AppColors.muted,
+        ),
       ),
     );
     if (borderRadius == null) return image;
     return ClipRRect(borderRadius: borderRadius!, child: image);
+  }
+
+  Widget _frame(Color background, Widget child) {
+    final box = Container(
+      width: width,
+      height: height,
+      color: background,
+      alignment: Alignment.center,
+      child: child,
+    );
+    return borderRadius == null
+        ? box
+        : ClipRRect(borderRadius: borderRadius!, child: box);
   }
 }
 
@@ -70,8 +99,9 @@ class AppAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final background =
-        context.isDark ? Colors.white10 : const Color(0xFFE9EDF7);
+    final background = context.isDark
+        ? Colors.white10
+        : const Color(0xFFE9EDF7);
     if (url.isEmpty) {
       return CircleAvatar(
         radius: radius,

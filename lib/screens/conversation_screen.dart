@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import '../core/api/api_client.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/adaptive.dart';
 import '../core/ui/time_format.dart';
 import '../data/models.dart';
 import '../providers/auth_provider.dart';
+import '../providers/block_provider.dart';
 import '../providers/chat_provider.dart';
 import '../widgets/app_image.dart';
 
@@ -62,18 +62,29 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     _jumpBottom();
   }
 
-  /// حظر الطرف الآخر في الحجز — يُنفَّذ على الخادم ويمنع الحجوزات القادمة.
+  /// حظر الطرف الآخر في الحجز — يُنفَّذ على الخادم ويمنع الرسائل والحجوزات
+  /// القادمة بين الطرفين، ويمكن التراجع من «من حظرته؟» في الإعدادات.
   Future<void> _blockUser() async {
     final myId = ref.read(authProvider).user?.id;
     final messages = ref.read(chatProvider)[widget.bookingId] ?? const [];
-    final other = messages
-        .map((m) => m.senderId)
-        .firstWhere((id) => id.isNotEmpty && id != myId, orElse: () => '');
-    if (other.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('لا يوجد طرف آخر في هذه المحادثة بعد'),
-        behavior: SnackBarBehavior.floating,
-      ));
+    final other = ref
+        .read(chatProvider.notifier)
+        .counterpartOf(widget.bookingId);
+    final target = other.isNotEmpty
+        ? other
+        : messages
+              .map((m) => m.senderId)
+              .firstWhere(
+                (id) => id.isNotEmpty && id != myId,
+                orElse: () => '',
+              );
+    if (target.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('لم يتم تحديد الطرف الآخر بعد'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
       return;
     }
     final confirmed = await showDialog<bool>(
@@ -81,34 +92,50 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('حظر المستخدم؟'),
         content: const Text(
-            'لن تستقبلوا رسائل أو حجوزات من بعضكما. لا يمكن التراجع إلا من الدعم.'),
+          'لن تستقبلوا رسائل أو حجوزات من بعضكما. يمكنك التراجع في أي وقت '
+          'من الإعدادات ← من حظرته؟',
+          style: TextStyle(height: 1.6),
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('إلغاء')),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('حظر')),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('حظر'),
+          ),
         ],
       ),
     );
     if (confirmed != true) return;
+    final blocks = ref.read(blockProvider.notifier);
     try {
-      await ApiClient.post('/blocks', {'userId': other});
+      await ApiClient.post('/blocks', {'userId': target});
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('تم حظر المستخدم ✅'),
-        backgroundColor: AppColors.success,
-        behavior: SnackBarBehavior.floating,
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('تم حظر المستخدم'),
+          backgroundColor: AppColors.success,
+          behavior: SnackBarBehavior.floating,
+          // التراجع متاح فوراً من نفس المكان، لا عبر الدعم فقط.
+          action: SnackBarAction(
+            label: 'تراجع',
+            textColor: Colors.white,
+            onPressed: () => blocks.unblock(target).then((_) => blocks.load()),
+          ),
+        ),
+      );
       Navigator.pop(context);
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('تعذّر الحظر: ${e.message}'),
-        backgroundColor: AppColors.error,
-        behavior: SnackBarBehavior.floating,
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('تعذّر الحظر: ${e.message}'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 
@@ -116,16 +143,19 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final text = _ctrl.text.trim();
     if (text.isEmpty || _sending) return;
     setState(() => _sending = true);
-    final error =
-        await ref.read(chatProvider.notifier).send(widget.bookingId, text);
+    final error = await ref
+        .read(chatProvider.notifier)
+        .send(widget.bookingId, text);
     if (!mounted) return;
     if (error != null) {
       setState(() => _sending = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(error),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.error,
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.error,
+        ),
+      );
       return;
     }
     _ctrl.clear();
@@ -143,9 +173,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         content: TextField(
           controller: reasonCtrl,
           maxLines: 3,
-          decoration: const InputDecoration(
-            hintText: 'اذكر سبب الإبلاغ',
-          ),
+          decoration: const InputDecoration(hintText: 'اذكر سبب الإبلاغ'),
         ),
         actions: [
           TextButton(
@@ -153,22 +181,24 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             child: const Text('إلغاء'),
           ),
           FilledButton(
-            onPressed: () =>
-                Navigator.pop(context, reasonCtrl.text.trim()),
+            onPressed: () => Navigator.pop(context, reasonCtrl.text.trim()),
             child: const Text('إرسال'),
           ),
         ],
       ),
     );
     if (reason == null || reason.length < 3) return;
-    final error =
-        await ref.read(chatProvider.notifier).report(widget.bookingId, reason);
+    final error = await ref
+        .read(chatProvider.notifier)
+        .report(widget.bookingId, reason);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(error ?? 'تم إرسال البلاغ، وتُراجع خلال 24 ساعة'),
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: error == null ? AppColors.success : AppColors.error,
-    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(error ?? 'تم إرسال البلاغ، وتُراجع خلال 24 ساعة'),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: error == null ? AppColors.success : AppColors.error,
+      ),
+    );
   }
 
   void _jumpBottom() {
@@ -196,9 +226,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             AppAvatar(url: widget.avatarUrl, radius: 18, label: widget.title),
             const SizedBox(width: 10),
             Flexible(
-              child: Text(widget.title,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 16)),
+              child: Text(
+                widget.title,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 16),
+              ),
             ),
           ],
         ),
@@ -289,8 +321,10 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               : Colors.black.withValues(alpha: 0.06),
           borderRadius: BorderRadius.circular(999),
         ),
-        child: Text(daySeparatorLabel(time),
-            style: TextStyle(fontSize: 10.5, color: context.mutedText)),
+        child: Text(
+          daySeparatorLabel(time),
+          style: TextStyle(fontSize: 10.5, color: context.mutedText),
+        ),
       ),
     );
   }
@@ -299,9 +333,12 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     return GestureDetector(
       onLongPress: () {
         Clipboard.setData(ClipboardData(text: m.content));
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
             content: Text('تم نسخ الرسالة'),
-            behavior: SnackBarBehavior.floating));
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
       },
       child: Align(
         alignment: mine ? Alignment.centerLeft : Alignment.centerRight,
@@ -309,7 +346,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           constraints: BoxConstraints(
-              maxWidth: MediaQuery.of(context).size.width * 0.75),
+            maxWidth: MediaQuery.of(context).size.width * 0.75,
+          ),
           decoration: BoxDecoration(
             color: mine ? AppColors.primary : context.surface,
             borderRadius: BorderRadius.only(
@@ -319,21 +357,28 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               bottomRight: Radius.circular(mine ? 18 : 4),
             ),
             border: Border.all(
-                color: mine ? AppColors.primary : context.stroke),
+              color: mine ? AppColors.primary : context.stroke,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(m.content,
-                  style: TextStyle(
-                      fontSize: 13.5,
-                      height: 1.45,
-                      color: mine ? Colors.white : context.ink)),
+              Text(
+                m.content,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  height: 1.45,
+                  color: mine ? Colors.white : context.ink,
+                ),
+              ),
               const SizedBox(height: 4),
-              Text(DateFormat('HH:mm').format(m.timestamp),
-                  style: TextStyle(
-                      fontSize: 9.5,
-                      color: mine ? Colors.white60 : AppColors.textHint)),
+              Text(
+                iraqiTime(m.timestamp),
+                style: TextStyle(
+                  fontSize: 9.5,
+                  color: mine ? Colors.white60 : AppColors.textHint,
+                ),
+              ),
             ],
           ),
         ),
@@ -369,12 +414,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               ),
             ),
             IconButton(
+              tooltip: 'إرسال الرسالة',
               onPressed: _sending ? null : _send,
               icon: _sending
                   ? const SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2))
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : const Icon(Icons.send_rounded, color: AppColors.primary),
             ),
           ],

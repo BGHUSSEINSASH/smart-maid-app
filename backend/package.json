@@ -11,11 +11,14 @@
     "start": "node dist/index.js"
   },
   "dependencies": {
+    "@types/pg": "^8.23.1",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.21.1",
+    "jose": "^6.2.18",
     "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1",
     "stripe": "^17.2.0",
     "zod": "^3.23.8"
   },

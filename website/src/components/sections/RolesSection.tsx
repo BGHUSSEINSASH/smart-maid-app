@@ -1,47 +1,50 @@
 "use client";
 import { useState } from "react";
+import Icon, { type IconName } from "../ui/Icon";
 import { useLocale } from "next-intl";
 
 const DATA = {
   ar: {
     label:"الأدوار", title:"منصة واحدة، ثلاثة عوالم",
     sub:"تجربة مصمّمة خصيصاً لكل نوع مستخدم",
-    tabs:["للعميل 👤","للعاملة 👩‍🔧","للشركة 🏢"],
+    tabs:["للعميل","للعاملة","للشركة"],
+    tabIcons:["user","broom","building"],
     titles:["راحتك أولويتنا","دخلك بين يديك","أدر عملياتك بذكاء"],
     descs:[
       "حجز سريع وآمن مع نقاط ولاء وخصومات على كل خدمة",
       "استقبلي الطلبات وأديري جدولك واحصلي على 80% من كل حجز",
-      "لوحة تحكم متكاملة لإدارة الفريق والإيرادات والتقارير",
+      "واجهة الشركات ما زالت قيد التطوير — يمكنك تسجيل شركتك ومتابعة الفواتير",
     ],
     points:[
-      ["حجز عاملات مستقلات أو شركات","نقاط ولاء وخصومات حصرية","محفظة رقمية Escrow آمنة","تحديد الموقع بـ GPS","تتبّع مباشر وإشعارات فورية","تقييمات وشفافية كاملة"],
-      ["قبول/رفض الطلبات بحرية","80% من قيمة كل حجز","جدول أسبوعي منظّم","تسويات مالية شفافة","KYC بسيط وسريع","تقييمات تبني سمعتك"],
-      ["KPIs حقيقية من البيانات","إسناد الطلبات للعاملات","تقارير إيرادات مفصّلة","خدمات قابلة للتخصيص","فواتير PDF قابلة للتصدير","خطط اشتراك مرنة"],
+      ["حجز عاملات مستقلات","نقاط ولاء وخصومات على الحجوزات المكتملة","الدفع بعد إتمام الخدمة","حفظ العنوان داخل المدن العراقية","متابعة حالة الحجز وإشعارات فورية","تقييمات بعد الخدمة لا قبلها"],
+      ["قبول الطلبات أو رفضها بحرية","تسوية شهرية من الحجوزات المكتملة","جدول أسبوعي مع أيام إجازة","تقارير مستحقات بالدينار العراقي","توثيق برقم البطاقة الوطنية","تقييم العملاء يبني ملفك"],
+      ["واجهة الشركات قيد التطوير","تسجيل الشركة كجهة مقدمة للخدمات","فواتير PDF لكل حجز مكتمل","حسابات العاملين لاحقاً داخل المنصة"],
     ],
     colors:["var(--indigo)","var(--cyan)","#8B5CF6"],
     bgs:["var(--indigo-l)","var(--cyan-l)","rgba(139,92,246,.1)"],
-    ctas:["/register/customer","/register/worker","/register/company"],
-    ctaLabels:["ابدأ مجاناً","سجّلي كعاملة","سجّل شركتك"],
+    ctas:["/download","/workers","/for-business"],
+    ctaLabels:["حمّل التطبيق للتسجيل","اعرف طريقة التوثيق","تابع تطوير نسخة الشركات"],
   },
   en: {
     label:"Roles", title:"One platform, three worlds",
     sub:"An experience crafted specifically for each user type",
-    tabs:["For Customers 👤","For Maids 👩‍🔧","For Companies 🏢"],
+    tabs:["For Customers","For Workers","For Companies"],
+    tabIcons:["user","broom","building"],
     titles:["Your comfort first","Your income, your control","Run operations smartly"],
     descs:[
       "Fast, secure booking with loyalty points and discounts on every service",
       "Accept orders, manage your schedule, and keep 80% of every booking",
-      "Full dashboard to manage your team, revenue, and detailed reports",
+      "The company dashboard is still under development — you can register your company and keep invoices",
     ],
     points:[
-      ["Book maids or companies","Loyalty points & discounts","Secure Escrow wallet","GPS address detection","Live tracking & notifications","Full ratings & transparency"],
-      ["Accept or decline orders freely","Keep 80% of every booking","Organized weekly schedule","Transparent financial settlements","Simple, fast KYC","Reviews build your reputation"],
-      ["Real KPIs from live data","Smart order assignment","Detailed revenue reports","Customizable services","Exportable PDF invoices","Flexible subscription plans"],
+      ["Book workers independently","Loyalty points & discounts on completed bookings","Payment after the service is done","Saved addresses across Iraqi cities","Booking status & instant notifications","Reviews only after a finished job"],
+      ["Accept or decline orders freely","Keep 80% of every completed booking","Organized weekly schedule with leave days","Transparent settlements in Iraqi dinar","Verification by national ID number","Reviews build your reputation"],
+      ["Company dashboard is under development","Register a company as a service provider","Detailed revenue reports (planned)","Exportable PDF invoices","Staff accounts (planned)","Flexible subscription plans (planned)"],
     ],
     colors:["var(--indigo)","var(--cyan)","#8B5CF6"],
     bgs:["var(--indigo-l)","var(--cyan-l)","rgba(139,92,246,.1)"],
-    ctas:["/register/customer","/register/worker","/register/company"],
-    ctaLabels:["Start Free","Register as Maid","Register Company"],
+    ctas:["/download","/workers","/for-business"],
+    ctaLabels:["Get the app to register","See how verification works","Follow the company release"],
   },
 };
 
@@ -73,7 +76,11 @@ export default function RolesSection() {
               border:active===i?"none":`1.5px solid var(--border)`,
               boxShadow:active===i?"0 4px 20px rgba(79,70,229,.3)":"none",
               transform:active===i?"scale(1.04)":"scale(1)",
-            }}>{tab}</button>
+              display:"inline-flex", alignItems:"center", gap:8,
+            }}>
+              <Icon name={(d.tabIcons as string[])[i] as IconName} size={15} strokeWidth={1.9} />
+              {tab}
+            </button>
           ))}
         </div>
 
@@ -87,7 +94,9 @@ export default function RolesSection() {
             <style>{`.role-grid{@media(max-width:540px){grid-template-columns:1fr!important}}`}</style>
             {(d.points[active] as string[]).map((p,i) => (
               <div key={i} style={{ display:"flex", alignItems:"center", gap:10 }}>
-                <div style={{ width:22, height:22, borderRadius:"50%", background:d.bgs[active], border:`1px solid ${d.colors[active]}33`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:11, color:d.colors[active], flexShrink:0 }}>✓</div>
+                <div style={{ width:22, height:22, borderRadius:"50%", background:d.bgs[active], border:`1px solid ${d.colors[active]}33`, display:"flex", alignItems:"center", justifyContent:"center", color:d.colors[active], flexShrink:0 }}>
+                  <Icon name="check" size={12} strokeWidth={2.4} />
+                </div>
                 <span style={{ fontSize:".9rem", color:"var(--text)", fontWeight:500 }}>{p}</span>
               </div>
             ))}

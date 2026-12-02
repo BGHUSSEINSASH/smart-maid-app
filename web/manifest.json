@@ -1,13 +1,16 @@
 {
-    "name": "شغالتي",
-    "short_name": "شغالتي",
+    "name": "Servi",
+    "short_name": "Servi",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#4F46E5",
     "theme_color": "#4F46E5",
-    "description": "تطبيق شغالتي — احجز عاملات منزليات موثوقات بسهولة وأمان.",
+    "description": "تطبيق Servi — احجز عاملات منزليات موثوقات بسهولة وأمان.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
+    "lang": "ar",
+    "dir": "rtl",
+    "categories": ["lifestyle", "productivity", "shopping"],
     "icons": [
         {
             "src": "icons/Icon-192.png",

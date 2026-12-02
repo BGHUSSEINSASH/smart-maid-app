@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_maid_app/data/models.dart';
 import 'package:smart_maid_app/providers/booking_provider.dart';
 import 'package:smart_maid_app/providers/favorites_provider.dart';
+import 'package:smart_maid_app/providers/holidays_provider.dart';
 import 'package:smart_maid_app/providers/loyalty_provider.dart';
 import 'package:smart_maid_app/providers/offers_provider.dart';
 
@@ -82,7 +83,9 @@ void main() {
       // النتيجة واحدة: لا قبول للكود local.
       final container = makeContainer();
       addTearDown(container.dispose);
-      final r = await container.read(couponProvider.notifier).apply('NOPE123', 200);
+      final r = await container
+          .read(couponProvider.notifier)
+          .apply('NOPE123', 200);
       expect(r.ok, isFalse);
       expect(container.read(couponProvider), isNull);
     });
@@ -108,10 +111,9 @@ void main() {
       expect(container.read(loyaltyProvider).points, 0);
     });
 
-    test('redeem fails when points insufficient', () {
-      final container = makeContainer();
-      addTearDown(container.dispose);
-      expect(container.read(loyaltyProvider.notifier).redeem(5), isFalse);
+    test('only the server balance unlocks a redemption', () {
+      expect(const LoyaltyState().canRedeem(5), isFalse);
+      expect(const LoyaltyState(points: 100).canRedeem(5), isTrue);
     });
   });
 
@@ -133,4 +135,72 @@ void main() {
       expect(container.read(myBookingsProvider), isEmpty);
     });
   });
+
+  group('Iraqi public holidays', () {
+    // قائمة الخادم وحدها مصدر العطل: لا اسم ولا تاريخ يُخترع في التطبيق.
+    test('with no server list and no cache, no day is a holiday', () {
+      final container = makeContainer();
+      addTearDown(container.dispose);
+      expect(container.read(holidaysProvider), isEmpty);
+      expect(
+        holidayNameFor(
+          DateTime(2026, 1, 1),
+          container.read(holidayByDateProvider),
+        ),
+        isNull,
+      );
+    });
+
+    test('a day matches only through the server date key', () {
+      const holiday = IraqiHoliday(
+        id: 'h1',
+        date: '2026-01-01',
+        name: 'رأس السنة الميلادية',
+      );
+      final byDate = {
+        holiday.date: const [holiday],
+      };
+      expect(holidayNameFor(DateTime(2026, 1, 1), byDate), holiday.name);
+      // الشهر واليوم بلا حشو لا يطابقان المفتاح نفسه.
+      expect(holidayNameFor(DateTime(2026, 1, 2), byDate), isNull);
+      expect(holidayNameFor(DateTime(2026, 11, 1), byDate), isNull);
+    });
+
+    test('two names on one day are shown together', () {
+      const byDate = {
+        '2027-05-01': [
+          IraqiHoliday(id: 'h1', date: '2027-05-01', name: 'عيد الفطر المبارك'),
+          IraqiHoliday(id: 'h2', date: '2027-05-01', name: 'عيد العمال'),
+        ],
+      };
+      expect(
+        holidayNameFor(DateTime(2027, 5, 1), byDate),
+        'عيد الفطر المبارك، عيد العمال',
+      );
+    });
+
+    test('grouping reads the server list by date', () {
+      const declared = [
+        IraqiHoliday(id: 'h2', date: '2026-12-25', name: 'عيد الميلاد'),
+        IraqiHoliday(id: 'h1', date: '2026-01-01', name: 'رأس السنة'),
+      ];
+      final container = ProviderContainer(
+        overrides: [
+          holidaysProvider.overrideWith((_) => _DeclaredHolidays(declared)),
+        ],
+      );
+      addTearDown(container.dispose);
+      final grouped = container.read(holidayByDateProvider);
+      expect(grouped.keys, containsAll(<String>['2026-01-01', '2026-12-25']));
+      expect(grouped['2026-12-25'], hasLength(1));
+      expect(holidayNameFor(DateTime(2026, 12, 25), grouped), 'عيد الميلاد');
+    });
+  });
+}
+
+/// قائمة معلنة تُحقن بدل شبكة: الاختبار يتحقق من التجميع لا من التحميل.
+class _DeclaredHolidays extends HolidaysNotifier {
+  _DeclaredHolidays(List<IraqiHoliday> declared) {
+    state = declared;
+  }
 }

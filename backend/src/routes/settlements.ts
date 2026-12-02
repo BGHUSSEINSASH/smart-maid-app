@@ -10,6 +10,25 @@ const router = Router();
  */
 const PLATFORM_FEE_RATE = Number(process.env.PLATFORM_FEE_RATE ?? 0.2);
 
+/// مفتاح الشهر (`YYYY-MM`) بتوقيت بغداد، للتاريخ الحالي وللموعد على حدّ سواء.
+/// الفرز بـ slice(0,7) على نص ISO كان يقطع الشهر بتوقيت غرينتش، فموعد ليلة
+/// ٣١/٣٠ يدخل شهراً غير الشهر الذي رآه العميل في تطبيقه.
+function baghdadMonthOf(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Baghdad',
+    year: 'numeric',
+    month: '2-digit',
+  })
+    .format(date)
+    .slice(0, 7);
+}
+
+function baghdadMonthKey(): string {
+  return baghdadMonthOf(new Date().toISOString());
+}
+
 function settlementFor(userId: string, month: string) {
   const profile = workers.find((w) => w.userId === userId);
   if (!profile) {
@@ -26,7 +45,7 @@ function settlementFor(userId: string, month: string) {
     (b) =>
       b.workerId === profile.id &&
       b.status === 'completed' &&
-      b.scheduledFor.startsWith(month),
+      baghdadMonthOf(b.scheduledFor) === month,
   );
   const total = monthBookings.reduce((sum, b) => sum + b.total, 0);
   const fee = Math.round(total * PLATFORM_FEE_RATE * 100) / 100;
@@ -42,9 +61,9 @@ function settlementFor(userId: string, month: string) {
 
 router.get('/history', requireAuth, requireRole('worker'), (req: AuthedRequest, res) => {
   const months = new Set(
-    bookings.map((b) => b.scheduledFor.slice(0, 7)).filter(Boolean),
+    bookings.map((b) => baghdadMonthOf(b.scheduledFor)).filter(Boolean),
   );
-  const current = new Date().toISOString().slice(0, 7);
+  const current = baghdadMonthKey();
   months.add(current);
   const records = [...months]
     .sort((a, b) => b.localeCompare(a))

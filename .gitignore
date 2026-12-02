@@ -79,3 +79,10 @@ android/upload-keystore.jks
 *.jks
 *.keystore
 .env*
+
+# بيانات الخادم المحلية (مستخدمو اختبار/حجوزات تجريبية) — لا تُرفع أبداً
+backend/data/
+
+# لقطات فحص المتصفح وأثر فشل اختبارات الـ golden — ملفات عمل محلية
+tmp_shots/
+test/failures/

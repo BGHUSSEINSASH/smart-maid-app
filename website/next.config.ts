@@ -8,6 +8,15 @@ const nextConfig: NextConfig = {
 
   // السماح لـ Next.js بخدمة ملفات Flutter Web من /public/app/
   // بدون اعتراضها كـ routes
+  async rewrites() {
+    return [
+      // روابط التطبيق الداخلية (/app/settings مثلاً) تصل إلى نفس النسخة:
+      // ملفات public/app الحقيقية تُخدَم أولاً، وما لا يوجد له ملف يرجع index.html.
+      { source: '/app', destination: '/app/index.html' },
+      { source: '/app/:path*', destination: '/app/index.html' },
+    ];
+  },
+
   async headers() {
     return [
       {

@@ -8,6 +8,19 @@ const MODEL_ENDPOINT = process.env.AI_MODEL_ENDPOINT;
 const MODEL_API_KEY = process.env.AI_MODEL_API_KEY;
 const MODEL_NAME = process.env.AI_MODEL_NAME ?? 'gpt-4o-mini';
 
+/** بلاغ عن رد مساعد — يُراجع إدارياً (Apple 1.2 / Play AI-generated content). */
+router.post('/report', requireAuth, (req: AuthedRequest, res) => {
+  const body = String(req.body?.message ?? '').trim().slice(0, 2000);
+  const reason = String(req.body?.reason ?? '').trim().slice(0, 500);
+  if (body.length < 1 || reason.length < 3) {
+    res.status(400).json({ message: 'أدخل سبب البلاغ' });
+    return;
+  }
+  // eslint-disable-next-line no-console
+  console.warn(`[AI-REPORT] user=${req.user!.id} reason=${reason} message=${body}`);
+  res.status(201).json({ ok: true, message: 'تم استلام البلاغ' });
+});
+
 interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
   content: string;
@@ -47,7 +60,7 @@ router.post('/chat', requireAuth, async (req: AuthedRequest, res) => {
     {
       role: 'system',
       content:
-        'أنت مساعد لتطبيق شغالتي لخدمات العاملات المنزلية. أجب بالعربية بإيجاز. ' +
+        'أنت مساعد لتطبيق Servi لخدمات العاملات المنزلية. أجب بالعربية بإيجاز. ' +
         'اعتمد فقط على هذه القائمة من الخدمات المتاحة:\n' +
         workerContext() +
         '\nلا تذكر خدمات أو أشخاصاً غير موجودين، ولا تُقدّر أسعاراً نهائية: السعر يظهر في شاشة الحجز.',

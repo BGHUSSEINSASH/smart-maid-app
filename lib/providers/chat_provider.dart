@@ -6,8 +6,14 @@ import '../data/models.dart';
 class ChatNotifier extends StateNotifier<Map<String, List<MessageModel>>> {
   ChatNotifier() : super(const {});
 
+  /// معرّف الطرف الآخر لكل حجز، يرسله الخادم مع الرسائل. يُقرأ عند الحاجة
+  /// (الحظر والإبلاغ) ولا يدخل في حالة الـ provider لأنه لا يُرسم مباشرة.
+  final Map<String, String> _counterparts = {};
+
   List<MessageModel> messagesFor(String bookingId) =>
       state[bookingId] ?? const [];
+
+  String counterpartOf(String bookingId) => _counterparts[bookingId] ?? '';
 
   Future<String?> load(String bookingId) async {
     try {
@@ -18,10 +24,13 @@ class ChatNotifier extends StateNotifier<Map<String, List<MessageModel>>> {
           id: json['id']?.toString() ?? '',
           senderId: json['senderId']?.toString() ?? '',
           content: json['body']?.toString() ?? '',
-          timestamp: DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
+          timestamp:
+              DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
               DateTime.now(),
         );
       }).toList();
+      final other = res['otherUserId']?.toString() ?? '';
+      if (other.isNotEmpty) _counterparts[bookingId] = other;
       state = {...state, bookingId: messages};
       return null;
     } on ApiException catch (e) {
@@ -38,7 +47,7 @@ class ChatNotifier extends StateNotifier<Map<String, List<MessageModel>>> {
         content: res['body']?.toString() ?? body,
         timestamp:
             DateTime.tryParse(res['createdAt']?.toString() ?? '') ??
-                DateTime.now(),
+            DateTime.now(),
       );
       state = {
         ...state,
@@ -60,6 +69,7 @@ class ChatNotifier extends StateNotifier<Map<String, List<MessageModel>>> {
   }
 }
 
-final chatProvider = StateNotifierProvider<ChatNotifier, Map<String, List<MessageModel>>>(
-  (ref) => ChatNotifier(),
-);
+final chatProvider =
+    StateNotifierProvider<ChatNotifier, Map<String, List<MessageModel>>>(
+      (ref) => ChatNotifier(),
+    );

@@ -1,13 +1,16 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
-import { getMessages } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { ThemeProvider } from "../../lib/theme";
+import { SITE_URL } from "../../lib/pageMeta";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "شغّالتي | SmartMaid — خدمات منزلية ذكية",
-  description: "احجز خدمة منزلية واضحة السعر: تنظيف، رعاية أطفال، أو طبخ. تدفع بعد إتمام الخدمة.",
+  metadataBase: new URL(SITE_URL),
+  title: "Servi — حجز خدمات منزلية في العراق",
+  description:
+    "احجز عاملة تنظيف أو رعاية أطفال أو طبخ في بغداد والمدن العراقية بسعر واضح قبل الحجز، والدفع بعد إتمام الخدمة.",
+  applicationName: "Servi",
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "32x32" },
@@ -18,18 +21,33 @@ export const metadata: Metadata = {
   },
   manifest: "/manifest.json",
   openGraph: {
-    title: "شغّالتي — SmartMaid",
-    description: "خدمات منزلية احترافية بالذكاء الاصطناعي",
-    locale: "ar_SA",
+    type: "website",
+    siteName: "Servi",
+    title: "Servi — حجز خدمات منزلية في العراق",
+    description:
+      "احجز عاملة تنظيف أو رعاية أطفال أو طبخ بسعر واضح، والدفع بعد إتمام الخدمة.",
+    locale: "ar_IQ",
     images: [{ url: "/icon-512.png", width: 512, height: 512 }],
   },
   twitter: {
     card: "summary",
-    title: "شغّالتي — SmartMaid",
-    description: "خدمات منزلية احترافية",
+    title: "Servi — حجز خدمات منزلية في العراق",
+    description: "خدمات منزلية بسعر واضح بعد إتمام الخدمة.",
     images: ["/icon-512.png"],
   },
 };
+
+export const viewport: Viewport = {
+  themeColor: "#4F46E5",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return [{ locale: "ar" }, { locale: "en" }];
+}
 
 export default async function LocaleLayout({
   children,
@@ -40,7 +58,6 @@ export default async function LocaleLayout({
 }) {
   const { locale } = await params;
   if (!["ar", "en"].includes(locale)) notFound();
-  const messages = await getMessages();
   const dir = locale === "ar" ? "rtl" : "ltr";
   return (
     <html lang={locale} dir={dir} suppressHydrationWarning>
@@ -53,11 +70,10 @@ export default async function LocaleLayout({
         <link rel="icon" href="/favicon.ico" sizes="32x32" />
         <link rel="icon" href="/icon-192.png" sizes="192x192" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <meta name="theme-color" content="#03045A" />
       </head>
       <body>
         <ThemeProvider>
-          <NextIntlClientProvider messages={messages}>
+          <NextIntlClientProvider>
             {children}
           </NextIntlClientProvider>
         </ThemeProvider>

@@ -1,39 +1,42 @@
-# نشر الخادم على Render مع قرص دائم — حل مشكلة B2 (فقدان البيانات على Vercel).
+# Servi (Smart Maid) — نشر الخادم على Render مع PostgreSQL مُدار.
 #
-# Vercel serverless لا يحتفظ بالملفات بين الطلبات، لذا db.json يضيع مع كل
-# إعادة نشر. هذا الملف ينشئ خدمة على Render بقرص دائم (persistent disk)
-# تُركَّب على /data، وتُحفظ فيه البيانات عبر متغير DATA_FILE.
-#
-# التطبيق: 1) أنشئ PostgreSQL مجاني على render.com أو Neon.tech إن أردت
-# قاعدة حقيقية لاحقاً. 2) للإصدار الحالي: انشر بهذا الملف فيظل الحساب
-# والحجوزات بعد إعادة التشغيل.
+# قاعدة البيانات الآن PostgreSQL حقيقية (لا ملف JSON): الحسابات والحجوزات
+# والمحادثات والتذاكر تبقى بعد إعادة التشغيل أو إعادة النشر.
 #
 # الخطوات:
 #   1. ادفع المستودع إلى GitHub (منفذ بالفعل).
 #   2. render.com → New → Blueprint → اختر المستودع.
-#   3. ستنشأ الخدمة مع القرص الدائم ومفاتيح السر تلقائياً.
-#   4. حدّث عنوان API في التطبيق إلى https://smart-maid-backend.onrender.com/api/v1
-#      (أو اربط نطاقك الخاص).
+#   3. ستنشأ قاعدة PostgreSQL والخدمة تلقائياً، ويُحقن DATABASE_URL.
+#   4. حدّث عنوان API في التطبيق إلى https://servi-api.onrender.com/api/v1
+#      عبر --dart-define=API_BASE_URL=... عند بناء APK/IPA.
+#
+# للعمل على Vercel بدلاً من Render:
+#   أنشئ قاعدة Neon/Supabase وضبط DATABASE_URL في متغيرات المشروع:
+#   vercel env add DATABASE_URL
+
+databases:
+  - name: servi-db
+    databaseName: servi
+    user: servi
+    plan: free
 
 services:
   - type: web
-    name: smart-maid-backend
+    name: servi-api
     env: node
     rootDir: backend
     buildCommand: npm install && npm run build
     startCommand: npm run start
     healthCheckPath: /api/v1/health
-    disk:
-      name: smart-maid-data
-      mountPath: /data
-      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
       - key: PORT
         value: 10000
-      - key: DATA_FILE
-        value: /data/db.json
+      - key: DATABASE_URL
+        fromDatabase:
+          name: servi-db
+          property: connectionString
       - key: JWT_SECRET
         generateValue: true
       - key: STRIPE_SECRET_KEY
@@ -41,4 +44,4 @@ services:
       - key: STRIPE_WEBHOOK_SECRET
         sync: false
       - key: ALLOWED_ORIGINS
-        value: https://smartmaid-website.vercel.app,https://smart-maid-website.vercel.app,http://localhost:3000
+        value: https://smartmaid-website.vercel.app,https://servi-web.vercel.app,http://localhost:3000

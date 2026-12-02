@@ -1,10 +1,15 @@
 import '../core/api/api_client.dart';
+import '../core/storage/local_store.dart';
 import 'models.dart';
 
 /// كتالوج المنصة الفعلي — يُحمَّل من الخادم، ويبدأ فارغاً.
 ///
 /// لا توجد بيانات تجريبية هنا: لا وجوه أشخاص حقيقيين، ولا تقييمات ولا
 /// أعداد عاملات مُختلقة. أي شاشة تعرض هذا الكتالوج تعرض ما يخدمه الخادم.
+///
+/// النمط stale-while-revalidate: عند الإقلاع تُعرض آخر لقطة خدمها الخادم
+/// فعلياً (إن وُجدت) ثم يُستبدل بها الأحدث؛ وحين تفقد الشبكة التحديث تبقى
+/// نفس اللقطة مع [isStale] علامةً صادقة، بدل قائمة فارغة أو وعد ببيانات.
 class Catalog {
   Catalog._();
 
@@ -15,11 +20,27 @@ class Catalog {
   static bool loaded = false;
   static String? loadError;
 
+  /// متى خدم الخادم هذه القائمة آخر مرة؛ null حين لا لقطة على الجهاز.
+  static DateTime? get cachedAt => LocalStore.catalogCachedAt;
+
+  /// true حين المعروض لقطة محفوظة ولم يتأكد الخادم أنها الأحدث.
+  static bool isStale = false;
+
   static WorkerModel? byId(String id) {
     for (final worker in [...workers, ...companyWorkers]) {
       if (worker.id == id) return worker;
     }
     return null;
+  }
+
+  /// يملأ الشاشة من اللقطة المحلية قبل أول رد شبكة، حتى لا تُعرض فارغة
+  /// ثانيةً على جهاز يحفظ بيانات حقيقية.
+  static void hydrateFromCache() {
+    final cached = LocalStore.catalogCache;
+    if (cached == null || cached.isEmpty) return;
+    workers = cached;
+    loaded = true;
+    isStale = true;
   }
 
   static Future<void> hydrate() async {
@@ -30,13 +51,19 @@ class Catalog {
           .map(_workerFromJson)
           .toList();
       loaded = true;
+      isStale = false;
       loadError = null;
+      await LocalStore.persistCatalog(workers);
     } on ApiException catch (e) {
       loadError = e.message;
-      loaded = false;
+      // اللقطة المحفوظة تبقى معروضة إن وُجدت؛ بلا ذلك كانت الشبكة المنقطعة
+      // تمحو قائمة خدمات يعرفها الجهاز فعلاً.
+      isStale = workers.isNotEmpty;
+      if (workers.isEmpty) loaded = false;
     } catch (_) {
       loadError = 'تعذر تحميل الخدمات';
-      loaded = false;
+      isStale = workers.isNotEmpty;
+      if (workers.isEmpty) loaded = false;
     }
   }
 
@@ -58,24 +85,17 @@ class Catalog {
 
   /// خدمات إضافية اختيارية بأسعار معلنة في التطبيق.
   static const extraServices = <ExtraService>[
-    ExtraService(id: 'deep', name: 'تنظيف عميق', icon: '🧹', priceUsd: 20),
-    ExtraService(id: 'laundry', name: 'غسيل ملابس', icon: '👕', priceUsd: 15),
-    ExtraService(id: 'iron', name: 'كي الملابس', icon: '👔', priceUsd: 10),
-    ExtraService(id: 'cooking', name: 'طبخ', icon: '🍳', priceUsd: 25),
-    ExtraService(id: 'baby', name: 'رعاية أطفال', icon: '👶', priceUsd: 20),
-    ExtraService(id: 'shopping', name: 'تسوق ومشتريات', icon: '🛒', priceUsd: 15),
-    ExtraService(id: 'elderly', name: 'رعاية مسنين', icon: '👴', priceUsd: 20),
-    ExtraService(id: 'plants', name: 'رعاية النباتات', icon: '🌱', priceUsd: 8),
+    ExtraService(id: 'deep', name: 'تنظيف عميق', priceUsd: 20),
+    ExtraService(id: 'laundry', name: 'غسيل ملابس', priceUsd: 15),
+    ExtraService(id: 'iron', name: 'كي الملابس', priceUsd: 10),
+    ExtraService(id: 'cooking', name: 'طبخ', priceUsd: 25),
+    ExtraService(id: 'baby', name: 'رعاية أطفال', priceUsd: 20),
+    ExtraService(id: 'shopping', name: 'تسوق ومشتريات', priceUsd: 15),
+    ExtraService(id: 'elderly', name: 'رعاية مسنين', priceUsd: 20),
+    ExtraService(id: 'plants', name: 'رعاية النباتات', priceUsd: 8),
   ];
 
-  static const categories = [
-    ('🏠', 'تنظيف'),
-    ('👶', 'أطفال'),
-    ('🍳', 'طبخ'),
-    ('👴', 'مسنون'),
-    ('🧹', 'عميق'),
-    ('🏢', 'مكاتب'),
-  ];
+  static const categories = ['تنظيف', 'أطفال', 'طبخ', 'مسنون', 'عميق', 'مكاتب'];
 
   static const timeSlots = [
     '08:00 صباحاً',
@@ -89,4 +109,9 @@ class Catalog {
     '04:00 مساءً',
     '05:00 مساءً',
   ];
+
+  /// أول وآخر موعد بداية متاح في [timeSlots]. جدول العاملة يعرض النص نفسه
+  /// حتى لا يختلف ما تُظهره العاملة عمّا يحجزه العميل.
+  static String get workingWindowLabel =>
+      '${timeSlots.first} — ${timeSlots.last} (آخر بداية)';
 }

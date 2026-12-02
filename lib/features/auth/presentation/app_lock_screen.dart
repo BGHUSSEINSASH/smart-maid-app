@@ -1,8 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/theme/adaptive.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../providers/security_provider.dart';
+import '../../../widgets/motion.dart';
 
 /// شاشة قفل التطبيق — تدعم وضعين: التحقق (verify) والتعيين (setup).
 class AppLockScreen extends ConsumerStatefulWidget {
@@ -24,16 +28,39 @@ class AppLockScreen extends ConsumerStatefulWidget {
   ConsumerState<AppLockScreen> createState() => _AppLockScreenState();
 }
 
-class _AppLockScreenState extends ConsumerState<AppLockScreen> {
+class _AppLockScreenState extends ConsumerState<AppLockScreen>
+    with SingleTickerProviderStateMixin {
   String _pin = '';
   String _firstPin = '';
   bool _confirming = false;
   String? _error;
   bool _busy = false;
   int _attempts = 0;
+  late final AnimationController _shake;
 
   static const _len = 4;
   static const _maxAttempts = 5;
+
+  @override
+  void initState() {
+    super.initState();
+    _shake = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 340),
+    );
+  }
+
+  @override
+  void dispose() {
+    _shake.dispose();
+    super.dispose();
+  }
+
+  /// اهتزاز أفقي قصير عند الخطأ — يوضّح الرفض دون قراءة رسالة فقط.
+  void _shakeDots() {
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    _shake.forward(from: 0);
+  }
 
   Future<void> _onDigit(String d) async {
     if (_busy || _pin.length >= _len) return;
@@ -66,6 +93,7 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> {
       }
       if (_pin != _firstPin) {
         HapticFeedback.heavyImpact();
+        _shakeDots();
         setState(() {
           _error = 'الرمزان غير متطابقين، حاول مجدداً';
           _pin = '';
@@ -87,6 +115,7 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> {
     } else {
       HapticFeedback.heavyImpact();
       _attempts += 1;
+      _shakeDots();
       setState(() {
         _pin = '';
         _busy = false;
@@ -108,11 +137,13 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> {
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('إلغاء')),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('إلغاء'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('تسجيل الخروج')),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('تسجيل الخروج'),
+          ),
         ],
       ),
     );
@@ -128,46 +159,66 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: isDark
-                ? [AppColors.bgDeep, AppColors.cardDark]
-                : const [Color(0xFFF8FAFF), Color(0xFFEDEBFF)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
+        decoration: BoxDecoration(gradient: context.headerGradient),
         child: SafeArea(
           child: Column(
             children: [
               const Spacer(),
-              Container(
-                width: 74,
-                height: 74,
-                decoration: BoxDecoration(
-                  gradient: AppColors.heroGradient,
-                  borderRadius: BorderRadius.circular(22),
+              Reveal(
+                index: 0,
+                child: Container(
+                  width: 74,
+                  height: 74,
+                  decoration: BoxDecoration(
+                    gradient: AppColors.heroGradient,
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  child: const Icon(
+                    Icons.lock_rounded,
+                    size: 36,
+                    color: Colors.white,
+                  ),
                 ),
-                child: const Icon(Icons.lock_rounded,
-                    size: 36, color: Colors.white),
               ),
               const SizedBox(height: 18),
-              Text(_title,
-                  style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w900)),
+              Reveal(
+                index: 1,
+                child: Text(
+                  _title,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: context.ink,
+                  ),
+                ),
+              ),
               const SizedBox(height: 22),
-              _dots(),
+              AnimatedBuilder(
+                animation: _shake,
+                builder: (context, child) => Transform.translate(
+                  offset: Offset(
+                    math.sin(_shake.value * math.pi * 4) *
+                        7 *
+                        (1 - _shake.value),
+                    0,
+                  ),
+                  child: child,
+                ),
+                child: _dots(),
+              ),
               const SizedBox(height: 12),
               SizedBox(
                 height: 20,
                 child: _error != null
-                    ? Text(_error!,
+                    ? Text(
+                        _error!,
                         style: const TextStyle(
-                            color: AppColors.error,
-                            fontWeight: FontWeight.w700))
+                          color: AppColors.error,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      )
                     : null,
               ),
               const Spacer(),
@@ -204,8 +255,11 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> {
             shape: BoxShape.circle,
             color: filled ? AppColors.primary : Colors.transparent,
             border: Border.all(
-                color: filled ? AppColors.primary : AppColors.muted,
-                width: 2),
+              color: filled
+                  ? AppColors.primary
+                  : (_error != null ? AppColors.error : context.mutedText),
+              width: 2,
+            ),
           ),
         );
       }),
@@ -214,40 +268,52 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> {
 
   Widget _keypad() {
     final keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '<'];
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 300),
-      child: GridView.count(
-        crossAxisCount: 3,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        children: keys.map((k) {
-          if (k.isEmpty) return const SizedBox.shrink();
-          final isBack = k == '<';
-          return Material(
-            color: AppColors.primary.withValues(alpha: 0.06),
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () {
-                HapticFeedback.selectionClick();
-                isBack ? _backspace() : _onDigit(k);
-              },
-              child: Center(
-                child: isBack
-                    ? const Icon(Icons.backspace_rounded,
-                        color: AppColors.primary)
-                    : Text(k,
-                        style: const TextStyle(
+    return Reveal(
+      index: 2,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 300),
+        child: GridView.count(
+          crossAxisCount: 3,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 12,
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          children: keys.map((k) {
+            if (k.isEmpty) return const SizedBox.shrink();
+            final isBack = k == '<';
+            return Material(
+              color: AppColors.primary.withValues(alpha: 0.06),
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  isBack ? _backspace() : _onDigit(k);
+                },
+                child: Center(
+                  child: isBack
+                      ? Semantics(
+                          button: true,
+                          label: 'حذف الرقم الأخير',
+                          child: const Icon(
+                            Icons.backspace_rounded,
+                            color: AppColors.primary,
+                          ),
+                        )
+                      : Text(
+                          k,
+                          style: TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary)),
+                            color: context.ink,
+                          ),
+                        ),
+                ),
               ),
-            ),
-          );
-        }).toList(),
+            );
+          }).toList(),
+        ),
       ),
     );
   }

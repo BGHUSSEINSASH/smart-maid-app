@@ -1,19 +1,20 @@
 "use client";
 import { useLocale } from "next-intl";
+import Icon, { type IconName } from "../ui/Icon";
 
 export default function HowItWorksSection() {
   const locale = useLocale();
   const ar = locale === "ar";
 
   const steps = ar
-    ? [{ n: "01", i: "🔍", t: "تصفّح واختر", d: "استعرض العاملات والشركات وقارن التقييمات والأسعار" },
-       { n: "02", i: "📅", t: "احجز بسهولة", d: "حدّد الخدمة والوقت المناسب واختر طريقة الدفع" },
-       { n: "03", i: "🔒", t: "ادفع بأمان", d: "المال محفوظ في Escrow ولا يُحوَّل إلا بعد إتمام الخدمة" },
-       { n: "04", i: "✨", t: "استمتع بالنتيجة", d: "عاملة في منزلك وتقييم بعد الانتهاء لضمان الجودة" }]
-    : [{ n: "01", i: "🔍", t: "Browse & Choose", d: "Browse maids and companies, compare ratings and prices" },
-       { n: "02", i: "📅", t: "Book Easily", d: "Pick the service, time slot, and payment method you prefer" },
-       { n: "03", i: "🔒", t: "Pay Securely", d: "Money is held in Escrow and only released after service completion" },
-       { n: "04", i: "✨", t: "Enjoy the Result", d: "A maid at your home and a post-service review to guarantee quality" }];
+    ? [{ n: "01", i: "search", t: "تصفّح واختر", d: "استعرض العاملات المتاحات في مدينتك وقارن التقييمات والأسعار" },
+       { n: "02", i: "calendar", t: "احجز بسهولة", d: "حدّد الخدمة والوقت المناسب، ويظهر المبلغ كاملاً قبل التأكيد" },
+       { n: "03", i: "cash", t: "ادفع بعد الخدمة", d: "التسديد نقداً عند إتمام الخدمة — لا تُدخل بيانات بطاقة في التطبيق" },
+       { n: "04", i: "sparkle", t: "استمتع بالنتيجة", d: "عاملة في منزلك، وتقييم بعد الانتهاء من الحجز المكتمل" }]
+    : [{ n: "01", i: "search", t: "Browse & Choose", d: "Browse the workers available in your city and compare ratings and prices" },
+       { n: "02", i: "calendar", t: "Book Easily", d: "Pick the service and time slot — the full amount is shown before you confirm" },
+       { n: "03", i: "cash", t: "Pay After the Job", d: "Settle in cash once the service is done — no card details are entered in the app" },
+       { n: "04", i: "sparkle", t: "Enjoy the Result", d: "A worker at your home, and a review that opens only after a completed booking" }];
 
   return (
     <section id="how" className="section" style={{ background: "var(--bg-alt)" }}>
@@ -55,8 +56,10 @@ export default function HowItWorksSection() {
                   width: 52, height: 52, borderRadius: 16, margin: "0 auto 1rem",
                   background: `linear-gradient(135deg, var(--indigo), var(--cyan))`,
                   display: "flex", alignItems: "center", justifyContent: "center",
-                  fontSize: 22, boxShadow: "var(--shadow-brand)",
-                }}>{s.i}</div>
+                  boxShadow: "var(--shadow-brand)",
+                }}>
+                  <Icon name={s.i as IconName} size={24} strokeWidth={1.8} style={{ color: "#fff" }} />
+                </div>
                 {/* Number */}
                 <div style={{ fontSize: "2.2rem", fontWeight: 900, lineHeight: 1, marginBottom: ".5rem", background: "linear-gradient(135deg,var(--indigo-m),var(--cyan-m))", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text", opacity: .6 }}>{s.n}</div>
                 <h3 style={{ fontSize: "1rem", fontWeight: 800, color: "var(--text)", marginBottom: ".5rem" }}>{s.t}</h3>
