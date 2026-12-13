@@ -8,7 +8,7 @@ const privacy: { ar: Section[]; en: Section[] } = {
       h: "من نحن",
       p: [
         "Servi (المشار إليها بـ«المنصة») تقدّم خدمة حجز خدمات منزلية (تنظيف، رعاية أطفال، طبخ) عبر تطبيق الهاتف. نحن مسؤولون عن البيانات التي تُجمع من خلال التطبيق والموقع.",
-        "للتواصل بشأن الخصوصية أو لحذف حسابك: support@servi.app",
+        "للتواصل بشأن الخصوصية أو لحذف حسابك: servi.iq1@gmail.com",
       ],
     },
     {
@@ -46,13 +46,13 @@ const privacy: { ar: Section[]; en: Section[] } = {
       h: "حذف الحساب",
       p: [
         "من داخل التطبيق: الملف الشخصي ← تعديل الملف الشخصي ← حذف الحساب. يُطلب تأكيد أخير ثم يُحذف حسابك وبياناتك نهائياً من الخادم.",
-        "وإذا تعذّر عليك الدخول، أرسل طلب الحذف من البريد المسجّل إلى support@servi.app وسيُنفَّذ خلال 30 يوماً.",
+        "وإذا تعذّر عليك الدخول، أرسل طلب الحذف من البريد المسجّل إلى servi.iq1@gmail.com وسيُنفَّذ خلال 30 يوماً.",
       ],
     },
     {
       h: "تصدير بياناتك",
       p: [
-        "يمكنك طلب نسخة من بياناتك (الحساب، الحجوزات، الرسائل، التقييمات) من داخل التطبيق: تعديل الملف الشخصي ← تصدير بياناتي، أو بمراسلة support@servi.app من بريدك المسجّل. تُسلَّم النسخة خلال 30 يوماً.",
+        "يمكنك طلب نسخة من بياناتك (الحساب، الحجوزات، الرسائل، التقييمات) من داخل التطبيق: تعديل الملف الشخصي ← تصدير بياناتي، أو بمراسلة servi.iq1@gmail.com من بريدك المسجّل. تُسلَّم النسخة خلال 30 يوماً.",
       ],
     },
     {
@@ -64,7 +64,7 @@ const privacy: { ar: Section[]; en: Section[] } = {
     {
       h: "حقوقك",
       p: [
-        "لك حق الوصول إلى بياناتك وتصحيحها وحذفها وسحب موافقتك. تواصل معنا على support@servi.app وسنستجيب خلال 30 يوماً.",
+        "لك حق الوصول إلى بياناتك وتصحيحها وحذفها وسحب موافقتك. تواصل معنا على servi.iq1@gmail.com وسنستجيب خلال 30 يوماً.",
       ],
     },
     {
@@ -85,7 +85,7 @@ const privacy: { ar: Section[]; en: Section[] } = {
       h: "Who we are",
       p: [
         "Servi (“the Platform”) provides home-service booking (cleaning, childcare, cooking) through a mobile app. We are the controller of the data collected through the app and website.",
-        "Privacy and deletion requests: support@servi.app",
+        "Privacy and deletion requests: servi.iq1@gmail.com",
       ],
     },
     {
@@ -123,13 +123,13 @@ const privacy: { ar: Section[]; en: Section[] } = {
       h: "Account deletion",
       p: [
         "From inside the app: Profile → Edit profile → Delete account. You confirm once, and the account and its data are permanently erased from our server.",
-        "If you cannot sign in, email your request from the registered address to support@servi.app and it will be completed within 30 days.",
+        "If you cannot sign in, email your request from the registered address to servi.iq1@gmail.com and it will be completed within 30 days.",
       ],
     },
     {
       h: "Exporting your data",
       p: [
-        "You can request a copy of your data (account, bookings, messages, reviews) from inside the app: Edit profile → Export my data, or by emailing support@servi.app from your registered address. Copies are delivered within 30 days.",
+        "You can request a copy of your data (account, bookings, messages, reviews) from inside the app: Edit profile → Export my data, or by emailing servi.iq1@gmail.com from your registered address. Copies are delivered within 30 days.",
       ],
     },
     {
@@ -139,7 +139,7 @@ const privacy: { ar: Section[]; en: Section[] } = {
     {
       h: "Your rights",
       p: [
-        "You may access, correct or delete your data and withdraw consent. Contact support@servi.app; we respond within 30 days.",
+        "You may access, correct or delete your data and withdraw consent. Contact servi.iq1@gmail.com; we respond within 30 days.",
       ],
     },
     {
@@ -216,7 +216,7 @@ const terms: { ar: Section[]; en: Section[] } = {
     },
     {
       h: "التواصل",
-      p: [`لأي استفسار: support@servi.app — آخر تحديث: ${updated}.`],
+      p: [`لأي استفسار: servi.iq1@gmail.com — آخر تحديث: ${updated}.`],
     },
   ],
   en: [
@@ -271,7 +271,7 @@ const terms: { ar: Section[]; en: Section[] } = {
     },
     {
       h: "Contact",
-      p: [`support@servi.app — last updated: ${updated}.`],
+      p: [`servi.iq1@gmail.com — last updated: ${updated}.`],
     },
   ],
 };

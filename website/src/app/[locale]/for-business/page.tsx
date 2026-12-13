@@ -37,13 +37,13 @@ export default async function BusinessPage({
         title: "نسخة الشركات قيد التطوير",
         body: "ما يعمل اليوم: تسجيل الشركة على الخادم، ضبط العمولة، إدارة الكوبونات، ومراجعة توثيق العاملات. ما لم يُطلق بعد: لوحة الفريق، إسناد الطلبات للعاملات، وتقارير الإيرادات برسوم بيانية. لا نطلب أي دفع مقابل هذه النسخة.",
         cta: "راسلنا لتسجيل شركتك",
-        href: "mailto:support@servi.app",
+        href: "mailto:servi.iq1@gmail.com",
       }
     : {
         title: "The company edition is under development",
         body: "Working today: company registration on the server, commission configuration, coupon management, and worker verification review. Not released yet: the team dashboard, assigning requests to workers, and revenue charts. Nothing is charged for this edition.",
         cta: "Email us to register your company",
-        href: "mailto:support@servi.app",
+        href: "mailto:servi.iq1@gmail.com",
       };
 
   return (

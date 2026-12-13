@@ -223,7 +223,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     // تصدير البيانات يتم بطلب عبر البريد — الرد خلال 14 يوماً.
                     final uri = Uri(
                       scheme: 'mailto',
-                      path: 'support@servi.app',
+                      path: 'servi.iq1@gmail.com',
                       queryParameters: {
                         'subject': 'طلب تصدير بياناتي — ${_user.email}',
                         'body':
@@ -241,7 +241,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                       messenger.showSnackBar(
                         const SnackBar(
                           content: Text(
-                            'افتح تطبيق البريد وأرسل الطلب إلى support@servi.app',
+                            'افتح تطبيق البريد وأرسل الطلب إلى servi.iq1@gmail.com',
                           ),
                           behavior: SnackBarBehavior.floating,
                         ),

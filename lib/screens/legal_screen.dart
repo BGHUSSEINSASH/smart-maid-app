@@ -6,7 +6,7 @@ import '../core/theme/app_theme.dart';
 const String privacyPolicyUrl =
     'https://smartmaid-website.vercel.app/ar/privacy';
 const String termsUrl = 'https://smartmaid-website.vercel.app/ar/terms';
-const String supportEmail = 'support@servi.app';
+const String supportEmail = 'servi.iq1@gmail.com';
 
 const _privacy = <(String, String)>[
   (

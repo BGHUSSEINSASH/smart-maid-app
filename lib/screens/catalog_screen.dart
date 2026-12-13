@@ -386,7 +386,7 @@ const List<_CatalogSection> _sections = [
     title: 'الدعم',
     subtitle: 'التواصل معنا',
     items: [
-      'البريد: support@servi.app',
+      'البريد: servi.iq1@gmail.com',
       'مراجعة البلاغات خلال 24 ساعة',
       'حذف الحساب من الإعدادات أو بالبريد',
       'برنامج النقاط والحوافز',

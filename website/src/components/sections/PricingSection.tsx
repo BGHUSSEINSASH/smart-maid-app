@@ -20,7 +20,7 @@ const DATA = {
       {
         name: "كشركة", price: "قريباً", unit: "", desc: "لوحة الشركات لم تُطلق بعد", popular: false,
         pts: ["تسجيل الشركة متاح عبر البريد", "إدارة الفريق والتقارير قيد التطوير", "لا يُطلب أي دفع مقابل نسخة الشركات حالياً"],
-        cta: "تواصل معنا", href: "mailto:support@servi.app",
+        cta: "تواصل معنا", href: "mailto:servi.iq1@gmail.com",
       },
     ],
     note: "العمولة قابلة للضبط من إعدادات الخادم، والمبلغ المحسوب يُخزَّن بالدولار ويُعرض بالدينار العراقي (1,320 د.ع لكل دولار) أو بالدولار حسب اختيارك.",
@@ -42,7 +42,7 @@ const DATA = {
       {
         name: "As a company", price: "Soon", unit: "", desc: "The company dashboard is not released", popular: false,
         pts: ["Company registration by email", "Team management and reports under development", "Nothing to pay for the company edition right now"],
-        cta: "Contact us", href: "mailto:support@servi.app",
+        cta: "Contact us", href: "mailto:servi.iq1@gmail.com",
       },
     ],
     note: "The commission is configurable on the server. Amounts are stored in US dollars and displayed in Iraqi dinar (1,320 IQD per USD) or in dollars, based on your choice.",

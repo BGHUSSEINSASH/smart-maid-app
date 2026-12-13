@@ -30,7 +30,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   String? _otpError;
   bool _otpBusy = false;
 
-  static const _supportEmail = 'support@servi.app';
+  static const _supportEmail = 'servi.iq1@gmail.com';
 
   @override
   void initState() {

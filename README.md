@@ -96,7 +96,7 @@ npm run dev
 
 **سياسة الخصوصية:** https://smartmaid-website.vercel.app/ar/privacy
 
-**الدعم:** support@servi.app
+**الدعم:** servi.iq1@gmail.com
 
 **ما لا يعمل في الإصدار الأول (v1):** البحث الصوتي، الاشتراكات المدفوعة،
 الحجز السنوي، الدفع بالبطاقة، قاعدة بيانات دائمة على الخادم (Vercel serverless).

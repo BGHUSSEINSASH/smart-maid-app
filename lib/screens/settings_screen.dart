@@ -245,7 +245,7 @@ class SettingsScreen extends ConsumerWidget {
                         content: const Text(
                           'الإصدار 1.0.0 (1)\n'
                           'خدمات منزلية: حجز، محادثة، تقييم بعد الخدمة، وفاتورة.\n'
-                          'الدعم: support@servi.app',
+                          'الدعم: servi.iq1@gmail.com',
                           style: TextStyle(height: 1.7),
                         ),
                         actions: [
